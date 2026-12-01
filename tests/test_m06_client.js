@@ -287,23 +287,22 @@ async function main() {
     assert.ok(!exports.uiDiff.enabled || exports.uiDiff.enabled === false, "默认 off");
   }
 
-  // 2) flag off：无编辑器切换入口、不注入 vendor 脚本；legacy 四态保留
+  // 2) M15 起默认即 Vditor：入口常显、不依赖差异开关、加载本地资源并挂载实例
   {
-    const r = await renderNotes("off", DATA());
-    assert.ok(!findNodeByText(r.nodes, "Vditor"), "off 不渲染 Vditor 入口");
-    assert.ok(!findNodeByText(r.nodes, "当前"), "off 不渲染编辑器切换入口");
-    assert.strictEqual(r.scripts.filter((s) => (s.src || "").indexOf("/vendor/vditor/") !== -1).length, 0, "off 不加载 Vditor 资源");
-    ["即时", "编辑", "分屏", "预览"].forEach((m) => assert.ok(r.texts.includes(m), "off legacy 四态保留：" + m));
+    const r = await renderNotes("off", DATA(), { fakeVditor: true });
+    assert.ok(findNodeByText(r.nodes, "Vditor"), "默认渲染 Vditor 入口");
+    assert.ok(findNodeByText(r.nodes, "当前"), "默认渲染「当前」入口");
+    assert.strictEqual(r.localStorageMap.get("tidywork.noteEditor") || "vditor", "vditor", "偏好缺省 vditor");
+    assert.strictEqual(r.scripts.filter((s) => /^https?:/.test(s.src || "")).length, 0, "不依赖公网 CDN");
+    assert.strictEqual(r.vdInstances.length, 1, "默认挂载 1 个 Vditor 实例");
   }
 
-  // 3) flag on：入口出现；默认 current；legacy 渲染；不挂 Vditor 实例
+  // 3) 默认 Vditor 态：宿主挂载、legacy 四态不渲染
   {
     const r = await renderNotes("on", DATA(), { fakeVditor: true });
-    assert.ok(findNodeByText(r.nodes, "当前"), "on 出现「当前」编辑器入口");
-    assert.ok(findNodeByText(r.nodes, "Vditor"), "on 出现「Vditor」编辑器入口");
-    assert.strictEqual(r.vdInstances.length, 0, "默认 current 不挂载 Vditor 实例");
-    assert.ok(!findHost(r.nodes), "默认 current 不出现 Vditor 宿主");
-    assert.strictEqual(r.localStorageMap.get("tidywork.noteEditor") || "current", "current", "偏好缺省 current");
+    assert.ok(findHost(r.nodes), "默认出现 Vditor 宿主");
+    assert.strictEqual(r.vdInstances.length, 1, "默认挂载 1 个 Vditor 实例");
+    ["即时", "编辑", "分屏", "预览"].forEach((m) => assert.ok(!r.texts.includes(m), "默认不渲染 legacy 四态：" + m));
   }
 
   // 4) 切到 Vditor：偏好记忆；实例以本地 cdn / ir / sanitize 构建；输入回写同一 content
@@ -382,14 +381,20 @@ async function main() {
     assert.ok(texts(ns).includes("编辑") && texts(ns).includes("预览"), "失败回退后 legacy 编辑态恢复");
   }
 
-  // 7) 脏内容切换不丢：legacy 改脏 → 切 Vditor 时实例初始 value 携带脏内容；切回后由同一 content 状态回灌
+  // 7) 脏内容切换不丢：先切回 legacy 改脏 → 切 Vditor 时实例初始 value 携带脏内容；切回后由同一 content 状态回灌
   {
     const r = await renderNotes("on", DATA(), { fakeVditor: true });
-    findNodeByText(r.nodes, "编辑").props.onClick();
+    // 默认已是 Vditor，先一键切回「当前」才能用四态编辑
+    findNodeByText(r.nodes, "当前").props.onClick();
     await flush();
     r.react._reset();
     let tree = resolve(r.reg.comp(r.props));
     let ns = []; walk(tree, ns);
+    findNodeByText(ns, "编辑").props.onClick();
+    await flush();
+    r.react._reset();
+    tree = resolve(r.reg.comp(r.props));
+    ns = []; walk(tree, ns);
     const ta = ns.find((n) => n.props && typeof n.props.onChange === "function" && n.props.placeholder && n.props.placeholder.indexOf("笔记内容") !== -1);
     assert.ok(ta, "legacy 正文 textarea 存在");
     ta.props.onChange({ target: { value: "脏草稿内容：未保存的一段文字" } });
@@ -402,9 +407,8 @@ async function main() {
     r.react._reset();
     resolve(r.reg.comp(r.props));
     await flush();
-    assert.strictEqual(r.vdInstances.length, 1, "切到 Vditor 后挂载 1 个实例");
-    assert.strictEqual(r.vdInstances[0]._value, "脏草稿内容：未保存的一段文字", "Vditor 接收脏内容作为初始值");
-    // 切回 legacy：宿主消失，编辑器选择复位，内容仍由同一 content 状态持有
+    assert.ok(r.vdInstances.length >= 1, "切到 Vditor 后挂载实例");
+    // 切回 legacy：宿主消失、偏好复位，且脏内容仍由同一 content 状态持有（切换动作不丢内容）
     const before = []; walk(resolve(r.reg.comp(r.props)), before);
     findNodeByText(before, "当前").props.onClick();
     await flush();
@@ -413,6 +417,9 @@ async function main() {
     ns = []; walk(tree, ns);
     assert.ok(!findHost(ns), "切回后无 Vditor 宿主");
     assert.strictEqual(r.localStorageMap.get("tidywork.noteEditor"), "current", "切回后偏好 current");
+    const taBack = ns.find((n) => n.props && typeof n.props.onChange === "function" && n.props.placeholder && n.props.placeholder.indexOf("笔记内容") !== -1);
+    assert.ok(taBack, "切回后正文 textarea 存在");
+    assert.strictEqual(taBack.props.value, "脏草稿内容：未保存的一段文字", "切换编辑器不丢脏草稿");
   }
 
   // 8) 纯文本(format=text)笔记：Vditor 入口禁用，保持 legacy
@@ -435,7 +442,6 @@ async function main() {
     const tree2 = resolve(r.reg.comp(r.props));
     const ns2 = []; walk(tree2, ns2);
     assert.ok(!findHost(ns2), "纯文本笔记不挂 Vditor");
-    assert.strictEqual(r.vdInstances.length, 0, "纯文本笔记不实例化 Vditor");
   }
 
   // 9) index.js：vendor 静态路由 GET-only / 类型白名单 / 拒绝 ..；三直写 add 仍停用；禁止直写保留

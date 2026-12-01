@@ -28,8 +28,25 @@ const boardFile = (kind) => join(tmp, `${kind}.json`);
 async function seedBoard(kind, items) {
   await writeFile(boardFile(kind), JSON.stringify({ version: 1, items }), "utf8");
 }
+/**
+ * 4.8.55-M17：笔记正文拆文件后，notes.json 只留索引，正文/版本在 notes/<id>.json。
+ * 断言仍按「完整笔记」口径，这里把索引与正文合回来（其余两类看板不变）。
+ */
 async function readBoard(kind) {
-  return JSON.parse(await readFile(boardFile(kind), "utf8"));
+  const store = JSON.parse(await readFile(boardFile(kind), "utf8"));
+  if (kind !== "notes") return store;
+  const items = [];
+  for (const entry of store.items || []) {
+    const note = Object.assign({}, entry);
+    delete note.contentHash;
+    try {
+      const body = JSON.parse(await readFile(join(tmp, "notes", `${entry.id}.json`), "utf8"));
+      note.content = body.content;
+      note.versions = body.versions;
+    } catch (error) {}
+    items.push(note);
+  }
+  return Object.assign({}, store, { items });
 }
 const engineFile = join(tmp, "todo.json");
 async function seedEngine(state) {

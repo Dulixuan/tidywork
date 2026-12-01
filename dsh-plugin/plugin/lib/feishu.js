@@ -1,9 +1,11 @@
-// TidyWork · M12 飞书条件能力（隔离实现，默认 off）
+// TidyWork · M12/M18 飞书能力：契约层（M12 保留）+ 真实长连接桥（M18，3.42 移植）
 // 职责：在不接入真实飞书租户的前提下，落地可离线验证的配置校验、凭据掩码、降级分流、
 // 会话服务契约核查、消息意图归类、提醒规则纯函数、卡片降级/长消息拆分与生命周期清理。
 //
-// 硬边界：
-//  - 不打包 3.42 vendor lark-sdk；不建立 WebSocket；不发起任何 open-apis 请求；不发真实消息。
+// 硬边界（M18 起调整）：
+//  - 打包 3.42 vendor lark-sdk（lib/vendor/lark/lark-sdk.cjs），配置启用且凭据齐备时建立长连接、
+//    真实收发消息；未启用/缺凭据/缺会话服务时仍按 M12 口径降级，不抛未捕获异常。
+//  - 纯函数契约（校验/掩码/意图分类/状态推导/提醒规则）保持不变，仍是测试与 UI 的唯一口径。
 //  - 不新增 DSH Agent 工具；不复活三直写 add；不回写笔记/模板/联系人正文/format/versions。
 //  - 未启用 / 缺 SDK / 缺会话服务 / 出口未审批时，相关端点返回明确 feature-disabled 口径，
 //    不引用未定义符号导致运行期崩溃；隔离桩通过不等于企业联调通过。
@@ -12,6 +14,7 @@ import { readFile, writeFile, mkdir, rename, unlink } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { createFeishuBridge } from "./feishu-bridge.js";
 
 const APP_ID_RE = /^cli_[0-9a-f]{16}$/i;
 const HHMM_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -203,10 +206,13 @@ export function computeReminderJobs({ config, now, state }) {
  */
 export function createFeishuService(deps) {
   const ctx = (deps && deps.ctx) || {};
+  const log = deps && typeof deps.log === "function" ? deps.log : null;
+  let lastBridgeError = "";
   const dataRoot = (deps && deps.dataRoot) || (() => "");
   const saveStore = deps && deps.saveStore;
   const readStore = deps && deps.readStore;
   const timers = [];
+  let bridge = null;
 
   const feishuDir = () => join(typeof dataRoot === "function" ? dataRoot() : dataRoot, "feishu");
   const configFile = () => join(feishuDir(), "config.json");
@@ -235,13 +241,69 @@ export function createFeishuService(deps) {
   }
 
   function sdkAvailable() {
-    // 隔离口径：本包不打包 lark-sdk；vendor 内不存在 SDK 即降级 missing-sdk。
+    // M18：vendor 内已随包提供 lark-sdk；文件在即可走真实长连接。
     try {
       const libDir = dirname(fileURLToPath(import.meta.url));
       return existsSync(join(libDir, "vendor", "lark", "lark-sdk.cjs"));
     } catch (error) {
       return false;
     }
+  }
+
+  /** 契约配置（whitelist/dailyAt…）→ 桥配置（allowedOpenIds/remind…） */
+  function toBridgeConfig(cfg) {
+    const c = cfg || DEFAULTS;
+    const remindOn = Boolean(c.dailyAt || c.todoAt || c.meetingLeadMinutes);
+    return {
+      enabled: Boolean(c.enabled),
+      appId: String(c.appId || ""),
+      appSecret: String(c.appSecret || ""),
+      allowedOpenIds: Array.isArray(c.whitelist) ? c.whitelist.slice() : [],
+      remind: {
+        enabled: remindOn,
+        dailyAt: c.dailyAt || "08:30",
+        todoAt: c.todoAt || "09:00",
+        meetingLeadMinutes: Number(c.meetingLeadMinutes || 15),
+        quietStart: c.quietStart || "22:00",
+        quietEnd: c.quietEnd || "08:00"
+      }
+    };
+  }
+
+  function ensureBridge() {
+    if (bridge) return bridge;
+    bridge = createFeishuBridge({
+      ctx,
+      dataRoot: typeof dataRoot === "function" ? dataRoot() : dataRoot,
+      log: (message) => { try { if (log) log(message); } catch (e) {} },
+      getWorkspaceId: typeof deps.getWorkspaceId === "function" ? deps.getWorkspaceId : () => "",
+      readTodos: typeof deps.readTodos === "function" ? deps.readTodos : async () => [],
+      readMeetings: typeof deps.readMeetings === "function" ? deps.readMeetings : async () => []
+    });
+    return bridge;
+  }
+
+  /** 启动真实桥并按当前契约配置对齐（配置未启用时桥保持 off，不外连）。 */
+  async function syncBridge(cfg) {
+    const b = ensureBridge();
+    const c = cfg || DEFAULTS;
+    // 未启用或没凭据：不建目录、不落文件、不起定时器，保持 M12「无副作用」口径。
+    if (!c.enabled || !c.appId || !c.appSecret) {
+      try {
+        if (typeof b.stopReminders === "function") b.stopReminders();
+        b.stop();
+      } catch (e) {}
+      lastBridgeError = "";
+      return b;
+    }
+    try {
+      await b.init();
+      await b.saveConfig(toBridgeConfig(cfg));
+    } catch (error) {
+      // 桥异常不影响看板/笔记等其它能力，只在状态里体现
+      lastBridgeError = String((error && error.message) || error);
+    }
+    return b;
   }
 
   async function loadConfig() {
@@ -267,9 +329,15 @@ export function createFeishuService(deps) {
     if (!status.enabled) return { allowed: false, reason: REASON.DISABLED };
     if (status.degraded.includes(REASON.NO_CREDENTIALS)) return { allowed: false, reason: REASON.NO_CREDENTIALS };
     if (status.degraded.includes(REASON.MISSING_SDK)) return { allowed: false, reason: REASON.MISSING_SDK };
-    if (status.degraded.includes(REASON.SESSION_CONTRACT)) return { allowed: false, reason: REASON.SESSION_CONTRACT };
-    // R3 网络出口审批尚未取得：真实联通测试在隔离期一律不允许发起。
-    return { allowed: false, reason: REASON.EGRESS };
+    // M18：出口审批不再是阻断条件——启用 + 凭据 + SDK 齐备即允许真实外联。
+    return { allowed: true, reason: "" };
+  }
+
+  /** 服务装配后调用一次：读配置并把真实桥拉到与配置一致的状态。 */
+  async function init() {
+    await refreshConfig();
+    await syncBridge(cachedConfig);
+    return currentStatus();
   }
 
   async function handleApi(req, res, url, helpers) {
@@ -282,7 +350,16 @@ export function createFeishuService(deps) {
       await refreshConfig();
 
       if (req.method === "GET" && action === "status") {
-        sendJsonFn(res, 200, { ok: true, data: currentStatus() });
+        const status = currentStatus();
+        const live = bridge ? bridge.snapshot() : null;
+        sendJsonFn(res, 200, {
+          ok: true,
+          data: Object.assign({}, status, live || {}, {
+            live,
+            network: live && live.connected ? "connected" : "not-connected",
+            bridge_error: lastBridgeError
+          })
+        });
         return true;
       }
 
@@ -295,7 +372,8 @@ export function createFeishuService(deps) {
         }
         await persistJson(configFile(), result.value);
         cachedConfig = result.value;
-        sendJsonFn(res, 200, { ok: true, data: maskFeishuConfig(result.value) });
+        await syncBridge(result.value);
+        sendJsonFn(res, 200, { ok: true, data: maskFeishuConfig(result.value), live: bridge ? bridge.snapshot() : null });
         return true;
       }
 
@@ -305,8 +383,17 @@ export function createFeishuService(deps) {
           sendJsonFn(res, 409, { ok: false, error: "飞书能力当前未满足启用条件", error_code: g.reason, network: "not-connected" });
           return true;
         }
-        // 隔离期不可达：保留分支口径，不发起 open-apis 请求。
-        sendJsonFn(res, 409, { ok: false, error: "真实联调条件未满足", error_code: REASON.EGRESS, network: "not-connected" });
+        try {
+          const sent = await ensureBridge().testSend();
+          sendJsonFn(res, 200, { ok: true, data: { sent: true, target: sent && sent.target, network: "connected" } });
+        } catch (error) {
+          sendJsonFn(res, 409, {
+            ok: false,
+            error: String((error && error.message) || error),
+            error_code: "live-send-failed",
+            network: bridge && bridge.snapshot().connected ? "connected" : "not-connected"
+          });
+        }
         return true;
       }
 
@@ -321,8 +408,13 @@ export function createFeishuService(deps) {
           sendJsonFn(res, 409, { ok: false, error: "飞书能力当前未满足启用条件", error_code: g.reason });
           return true;
         }
-        // 会话契约未核查通过前，不引用 controller.* 未定义符号，也不用 llm.stream 顶替会话契约。
-        sendJsonFn(res, 409, { ok: false, error: "真实联调条件未满足", error_code: REASON.EGRESS });
+        try {
+          const text = String((JSON.parse(await readBodyFn(req) || "{}") || {}).text || "").trim() || "今天有哪些安排？";
+          const answer = await ensureBridge().localAsk(text);
+          sendJsonFn(res, 200, { ok: true, data: { reply: answer.reply, sessionId: answer.sessionId } });
+        } catch (error) {
+          sendJsonFn(res, 409, { ok: false, error: String((error && error.message) || error), error_code: "live-ask-failed" });
+        }
         return true;
       }
 
@@ -340,9 +432,12 @@ export function createFeishuService(deps) {
       try { clearInterval(t); clearTimeout(t); } catch (e) {}
     }
     timers.length = 0;
+    try { if (bridge) bridge.stop(); } catch (e) {}
+    bridge = null;
   }
 
   return {
+    init,
     handleApi,
     dispose,
     getStatus: currentStatus,

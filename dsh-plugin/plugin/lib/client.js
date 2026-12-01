@@ -271,7 +271,27 @@ window.__ModuleLoader__.load({
 			{
 				id: "M12-D1", area: "feishu", name: "飞书条件能力（隔离配置校验/掩码/降级/门控桩；默认 off，真实联调条件未满足）",
 				status: "authorized", target: "M12 任务口径",
-				note: "后端隔离模块提供配置校验、凭据掩码、SDK/会话契约核查降级、意图归类与提醒规则纯函数；/feishu/status|config|test|ask 端点在未启用/缺 SDK/缺会话服务/出口未审批时返回 feature-disabled，不建 WS、不发起 open-apis、不发真实消息、不新增 DSH 工具。会话契约（sessionController create/state/prompt/wait/rename）未核查通过前前端不接入可见入口；flag off：不渲染飞书菜单/弹窗、不派发 tidywork:feishu-open、无 /feishu/* 请求。真实企业收发/问答/提醒/卡片落地属 L3 联调，条件不足一律 skipped 并记原因码，隔离桩结果不替代联调通过"
+				note: "后端隔离模块提供配置校验、凭据掩码、SDK/会话契约核查降级、意图归类与提醒规则纯函数；/feishu/status|config|test|ask 端点在未启用/缺 SDK/缺会话服务/出口未审批时返回 feature-disabled，不建 WS、不发起 open-apis、不发真实消息、不新增 DSH 工具。会话契约（sessionController create/state/prompt/wait/rename）未核查通过前前端不接入可见入口；flag off：不渲染飞书菜单/弹窗、不派发 tidywork:feishu-open、无 /feishu/* 请求。真实企业收发/问答/提醒/卡片落地属 L3 联调，条件不足一律 skipped 并记原因码，隔离桩结果不替代联调通过。M17 起接入 3.42 真实桥接，本条目降级为「隔离桩保留但默认不启用」"
+			},
+			{
+				id: "M15-D1", area: "note-vditor-default", name: "笔记默认编辑器切到 Vditor（3.42 Typora 式纸面与排印）",
+				status: "authorized", target: "3.42",
+				note: "Markdown 笔记默认挂 Vditor(ir)，沿用 3.42 排印基线：正文铺满写作栏不二次限宽、16px/1.75 行高、标题/段落/列表对齐 Typora、根节点与代码块聚焦态压掉 vendor 底色、任务勾选框自绘；编辑器入口常显（当前 / Vditor），可一键切回 live/edit/split/preview 四态 legacy；纯文本(format=text)笔记仍走 legacy；Vditor 静态资源加载失败自动安全回退 legacy 并记忆偏好。保存仍走 notes API / rev / versions / attachments，载荷形态不变"
+			},
+			{
+				id: "M16-D1", area: "note-render-enhance", name: "笔记渲染层增强：图片画廊 / 离线灯箱 / 表格公式",
+				status: "authorized", target: "3.42",
+				note: "连续单图段落聚合为画廊网格（2–4 张三列内的两列、5–6 张三列）；点图开离线灯箱（滚轮 0.5–4 倍缩放、拖拽平移、左右切换、Esc / 点遮罩关闭、页码）；表格中以 = 开头的单元格按表达式求值（单元格引用、A1:B2 范围、四则与括号、SUM/AVG/MAX/MIN/COUNT），结果写 data-fx 由 CSS 伪元素渲染，不插入子节点、不回写 markdown 源码，光标进格露出公式原文。纯展示层改写，保存/导出/版本链路与载荷不变"
+			},
+			{
+				id: "M17-D1", area: "note-store-split", name: "笔记正文拆文件存储：notes.json 只留索引，正文与版本落 notes/<id>.json",
+				status: "authorized", target: "3.42",
+				note: "索引项保留 id/title/preview/tags/pinned/format/rev/createdAt/updatedAt + contentHash；正文与 versions 单独落 notes/<id>.json，内容变化才重写（指纹 sha256 前 16 位，挂不可枚举属性，不进导出 checksum 与接口结构）；读取时按索引 contentHash 命中内存缓存回灌，旧格式（索引里带 content）首次读取就地迁移并回写索引；删除笔记顺带清理孤儿正文文件。对上层 readStore/saveStore 透明，检索/PDF/回收站/导入导出链路不变"
+			},
+			{
+				id: "M18-D1", area: "feishu-live", name: "飞书真实联动：长连接桥 + 顶栏入口/配置弹窗（3.42 移植，替换 M12 隔离桩）",
+				status: "authorized", target: "3.42",
+				note: "随包提供飞书官方 SDK（后端 lib/vendor 下）；配置启用且 appId/appSecret 齐备时建立 WS 长连接、收 im.message.receive_v1、按白名单与群内 @ 规则应答，答复走宿主 sessionController（建会话 → prompt → wait），提醒按早报/会前/待办到期推送；顶栏飞书入口显示连接状态点，弹窗可填 App ID/Secret/白名单/提醒时间并发测试消息。未启用或缺凭据时仍按 M12 口径降级不崩；M12 纯函数契约（校验/掩码/意图/状态/提醒规则）保持不变"
 			}
 		];
 		function uiDiffOn() {
@@ -285,9 +305,9 @@ window.__ModuleLoader__.load({
 		const NOTE_EDITOR_KEY = "tidywork.noteEditor";
 		let vdLoadPromise = null;
 
-		/** 编辑器偏好：localStorage 记忆，但缺省/非法值一律回退 current。 */
+		/** 编辑器偏好：localStorage 记忆；缺省/非法值默认 Vditor（4.8.55 起为默认编辑器），显式 current 才回 legacy。 */
 		function readNoteEditorPref() {
-			try { const v = localStorage.getItem(NOTE_EDITOR_KEY); return v === "vditor" ? "vditor" : "current"; } catch (e) { return "current"; }
+			try { const v = localStorage.getItem(NOTE_EDITOR_KEY); return v === "current" ? "current" : "vditor"; } catch (e) { return "vditor"; }
 		}
 
 		/** 按需加载 Vditor（只加载一次；失败复位 Promise 允许下次重试）。 */
@@ -316,15 +336,51 @@ window.__ModuleLoader__.load({
 			"#tw-note-vditor .vditor{border:0!important;background:transparent!important;height:100%}",
 			"#tw-note-vditor .vditor-toolbar,#tw-note-vditor .vditor-counter,#tw-note-vditor .vditor-resize,#tw-note-vditor .vditor-panel,#tw-note-vditor .vditor-tip,#tw-note-vditor .vditor-toolbar--hide{display:none!important}",
 			"#tw-note-vditor .vditor-content,#tw-note-vditor .vditor-ir{background:transparent!important;padding:0!important}",
-			"#tw-note-vditor .vditor-reset{background-color:transparent!important;color:var(--tw-ink,#15181e)!important;font-family:" + FONT + ";font-size:14.5px;line-height:1.9;word-break:break-word;padding:6px 0 48px!important}",
+			"#tw-note-vditor .vditor-reset{background-color:transparent!important;color:var(--tw-ink,#15181e)!important;font-family:" + FONT + ";font-size:16px;line-height:1.75;letter-spacing:.005em;word-break:break-word;padding:24px 0 120px!important}",
+			// 光标聚焦根节点/代码块时 vendor 会再铺一层 --textarea-background-color，一并压透明，避免编辑态切出底板
+			"#tw-note-vditor .vditor-ir>.vditor-reset:focus,#tw-note-vditor .vditor-ir pre.vditor-reset:focus{background-color:transparent!important}",
 			"#tw-note-vditor .vditor-content{overflow-y:auto!important}",
 			"#tw-note-vditor .vditor-ir>.vditor-reset{width:100%!important;max-width:none!important;margin:0!important}",
+			// 标题层级角标与下边框是 Vditor 自有装饰，Typora 式纸面不需要
+			"#tw-note-vditor .vditor-ir .vditor-reset>h1:before,#tw-note-vditor .vditor-ir .vditor-reset>h2:before,#tw-note-vditor .vditor-ir .vditor-reset>h3:before,#tw-note-vditor .vditor-ir .vditor-reset>h4:before,#tw-note-vditor .vditor-ir .vditor-reset>h5:before,#tw-note-vditor .vditor-ir .vditor-reset>h6:before{content:none!important;display:none!important}",
+			"#tw-note-vditor .vditor-reset h1,#tw-note-vditor .vditor-reset h2,#tw-note-vditor .vditor-reset h3,#tw-note-vditor .vditor-reset h4,#tw-note-vditor .vditor-reset h5,#tw-note-vditor .vditor-reset h6{border:0!important}",
+			// 标题/段落/列表排印对齐 Typora：收紧标题与段间距，统一列表缩进与条目间距
+			"#tw-note-vditor .vditor-reset h1,#tw-note-vditor .vditor-reset h2,#tw-note-vditor .vditor-reset h3,#tw-note-vditor .vditor-reset h4,#tw-note-vditor .vditor-reset h5,#tw-note-vditor .vditor-reset h6{font-weight:650;line-height:1.4;margin:1.2em 0 .5em}",
+			"#tw-note-vditor .vditor-reset h1{font-size:25px;margin-top:.4em}",
+			"#tw-note-vditor .vditor-reset h2{font-size:19px}",
+			"#tw-note-vditor .vditor-reset h3{font-size:16.5px}",
+			"#tw-note-vditor .vditor-reset h4,#tw-note-vditor .vditor-reset h5,#tw-note-vditor .vditor-reset h6{font-size:15px}",
+			"#tw-note-vditor .vditor-reset p{margin:.55em 0}",
+			"#tw-note-vditor .vditor-reset ul,#tw-note-vditor .vditor-reset ol{margin:.5em 0;padding-left:1.6em}",
+			"#tw-note-vditor .vditor-reset li{margin:.3em 0}",
+			"#tw-note-vditor .vditor-reset li>ul,#tw-note-vditor .vditor-reset li>ol{margin:.15em 0}",
 			"#tw-note-vditor .vditor-reset a,#tw-note-vditor .vditor-ir__link{color:var(--tw-accent,#3370ff)!important}",
 			"#tw-note-vditor .vditor-reset table td,#tw-note-vditor .vditor-reset table th{border:1px solid #d5d8de!important}",
 			"#tw-note-vditor .vditor-reset pre{background-color:color-mix(in srgb,var(--tw-ink,#15181e) 5%,transparent)!important;border:1px solid #e4e6ea!important;border-radius:8px!important;padding:10px 12px!important}",
 			"#tw-note-vditor .vditor-reset code:not(.hljs){background-color:color-mix(in srgb,var(--tw-ink,#15181e) 7%,transparent)!important;color:var(--tw-ink,#15181e)!important;border-radius:4px;padding:2px 5px}",
-			"#tw-note-vditor .vditor-ir .vditor-reset input[type=checkbox]{width:14px;height:14px;margin:0 8px 0 0;border:1px solid #d7dae1;border-radius:4px;background:transparent;vertical-align:-2px;cursor:pointer}",
-			"#tw-note-vditor .vditor-ir .vditor-reset input[type=checkbox]:checked{background:var(--tw-accent,#3370ff);border-color:var(--tw-accent,#3370ff)}"
+			// 任务列表复选框：跟插件里的 tw-check 同一个观感，不用系统原生小方块
+			"#tw-note-vditor .vditor-ir .vditor-reset input[type=checkbox]{appearance:none;-webkit-appearance:none;width:14px;height:14px;margin:0 8px 0 0;border:1px solid #d7dae1;border-radius:4px;background:transparent;vertical-align:-2px;cursor:pointer}",
+			"#tw-note-vditor .vditor-ir .vditor-reset input[type=checkbox]:checked{background:var(--tw-accent,#3370ff);border-color:var(--tw-accent,#3370ff)}",
+			// 图片画廊：连续单图段落自动聚合成网格，只改展示层
+			"#tw-note-vditor .tw-gallery{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:12px 0;width:100%}",
+			"#tw-note-vditor .tw-gallery[data-count=\"5\"],#tw-note-vditor .tw-gallery[data-count=\"6\"]{grid-template-columns:repeat(3,1fr)}",
+			"#tw-note-vditor .tw-gallery p{margin:0!important;width:100%}",
+			"#tw-note-vditor .tw-gallery img{width:100%;height:auto;object-fit:cover;border-radius:8px;margin:0!important;display:block}",
+			// 表格公式结果：data-fx 属性 + 伪元素渲染，光标进入该格时隐藏，露出公式源码
+			"#tw-note-vditor td[data-fx]::after,#tw-note-vditor th[data-fx]::after{content:attr(data-fx);display:inline-block;margin-left:6px;font-size:12px;color:var(--tw-accent,#3370ff);font-variant-numeric:tabular-nums}",
+			"#tw-note-vditor td:focus-within[data-fx]::after,#tw-note-vditor th:focus-within[data-fx]::after{display:none}"
+		].join("");
+
+		// 灯箱样式：离线无依赖，只服务渲染态图片点开预览
+		const LB_CSS = [
+			".tw-lb{position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:99999;display:none;align-items:center;justify-content:center;overflow:hidden}",
+			".tw-lb img{max-width:88vw;max-height:88vh;transition:transform .15s ease;user-select:none;-webkit-user-drag:none;cursor:grab;border-radius:8px}",
+			".tw-lb img.dragging{cursor:grabbing}",
+			".tw-lb-btn{position:absolute;top:50%;transform:translateY(-50%);background:rgba(255,255,255,.14);color:#fff;border:none;border-radius:50%;width:40px;height:40px;font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;line-height:1}",
+			".tw-lb-close{top:18px;right:22px;transform:none}",
+			".tw-lb-prev{left:18px}",
+			".tw-lb-next{right:18px}",
+			".tw-lb-count{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);color:#fff;font-size:13px;opacity:.8}"
 		].join("");
 
 		function ensureVdCss() {
@@ -334,6 +390,358 @@ window.__ModuleLoader__.load({
 				st.textContent = VD_CSS;
 				document.head.appendChild(st);
 			}
+			if (!document.getElementById("tw-lightbox-css")) {
+				const lb = document.createElement("style");
+				lb.id = "tw-lightbox-css";
+				lb.textContent = LB_CSS;
+				document.head.appendChild(lb);
+			}
+		}
+
+		// ===== 笔记渲染层增强：图片画廊 / 表格公式 / 灯箱（纯展示层，不回写 markdown 源码）=====
+
+		// ---- 表格公式求值内核：白名单递归下降解析，不使用 eval ----
+		function twColToIndex(letters) {
+			let c = 0;
+			for (const ch of letters) c = c * 26 + (ch.charCodeAt(0) - 64);
+			return c - 1;
+		}
+		function twParseCell(ref) {
+			const m = String(ref).toUpperCase().match(/^([A-Z]+)(\d+)$/);
+			if (!m) return null;
+			return { c: twColToIndex(m[1]), r: Number(m[2]) - 1 };
+		}
+		function twNum(v) {
+			if (v == null) return NaN;
+			const s = String(v).replace(/[,，%\s]/g, "");
+			if (s === "") return 0;
+			const n = Number(s);
+			return Number.isFinite(n) ? n : NaN;
+		}
+		function twFormatNum(n) {
+			if (!Number.isFinite(n)) return "—";
+			const rounded = Math.round(n * 1e6) / 1e6;
+			return String(rounded);
+		}
+		/**
+		 * 在网格 grid[r][c]（字符串文本）上求值公式。
+		 * 支持：单元格 A1、范围 A1:B2、数字、+ - * /、括号、单目负号；
+		 * 函数 SUM / AVG / MAX / MIN / COUNT。求值失败抛错，由调用方兜底展示。
+		 */
+		function twEvalFormula(grid, formula) {
+			const src = String(formula || "").trim().replace(/^=/, "");
+			const tokens = [];
+			let i = 0;
+			while (i < src.length) {
+				const ch = src[i];
+				if (/\s/.test(ch)) { i += 1; continue; }
+				if (/[0-9.]/.test(ch)) {
+					let j = i;
+					while (j < src.length && /[0-9.]/.test(src[j])) j += 1;
+					const n = Number(src.slice(i, j));
+					if (!Number.isFinite(n)) throw new Error("数字有误");
+					tokens.push({ t: "num", v: n });
+					i = j;
+					continue;
+				}
+				if (/[A-Za-z]/.test(ch)) {
+					let j = i;
+					while (j < src.length && /[A-Za-z]/.test(src[j])) j += 1;
+					const word = src.slice(i, j).toUpperCase();
+					const rest = src.slice(j);
+					const cellM = rest.match(/^\s*(\d+)/);
+					if (/^[A-Z]+$/.test(word) && cellM) {
+						let k = j + cellM[0].length;
+						const ref = word + cellM[1];
+						const rangeM = src.slice(k).match(/^\s*:\s*([A-Z]+)(\d+)/);
+						if (rangeM) {
+							tokens.push({ t: "range", a: twParseCell(ref), b: twParseCell(rangeM[1] + rangeM[2]) });
+							k += rangeM[0].length;
+						} else {
+							tokens.push({ t: "cell", v: twParseCell(ref) });
+						}
+						i = k;
+						continue;
+					}
+					tokens.push({ t: "func", v: word });
+					i = j;
+					continue;
+				}
+				if ("+-*/(),".includes(ch)) { tokens.push({ t: ch }); i += 1; continue; }
+				throw new Error("无法识别的字符");
+			}
+			let p = 0;
+			const peek = () => tokens[p];
+			const cellValue = (ref) => {
+				if (!ref) return NaN;
+				const row = grid[ref.r];
+				return twNum(row ? row[ref.c] : undefined);
+			};
+			const rangeList = (a, b) => {
+				if (!a || !b) return [];
+				const out = [];
+				const r1 = Math.min(a.r, b.r), r2 = Math.max(a.r, b.r);
+				const c1 = Math.min(a.c, b.c), c2 = Math.max(a.c, b.c);
+				for (let r = r1; r <= r2; r += 1) for (let c = c1; c <= c2; c += 1) {
+					const row = grid[r];
+					out.push(row ? row[c] : undefined);
+				}
+				return out;
+			};
+			function parsePrimary() {
+				const tk = tokens[p];
+				if (!tk) throw new Error("公式不完整");
+				if (tk.t === "num") { p += 1; return tk.v; }
+				if (tk.t === "cell") { p += 1; return cellValue(tk.v); }
+				if (tk.t === "range") { p += 1; return rangeList(tk.a, tk.b).map((x) => twNum(x)); }
+				if (tk.t === "func") {
+					p += 1;
+					if (peek() && peek().t === "(") p += 1; else throw new Error("函数缺少括号");
+					const args = [];
+					if (!(peek() && peek().t === ")")) {
+						while (true) {
+							args.push(parseExpr());
+							if (peek() && peek().t === ",") { p += 1; continue; }
+							break;
+						}
+					}
+					if (peek() && peek().t === ")") p += 1;
+					const flat = [];
+					args.forEach((a) => (Array.isArray(a) ? flat.push(...a) : flat.push(a)));
+					if (tk.v === "COUNT") return flat.filter((x) => String(x == null ? "" : x).trim() !== "").length;
+					const nums = flat.map(twNum).filter((n) => !Number.isNaN(n));
+					switch (tk.v) {
+						case "SUM": return nums.reduce((s, n) => s + n, 0);
+						case "AVG": return nums.length ? nums.reduce((s, n) => s + n, 0) / nums.length : NaN;
+						case "MAX": return nums.length ? Math.max(...nums) : NaN;
+						case "MIN": return nums.length ? Math.min(...nums) : NaN;
+						default: throw new Error("不支持的函数 " + tk.v);
+					}
+				}
+				if (tk.t === "(") { p += 1; const v = parseExpr(); if (peek() && peek().t === ")") p += 1; return v; }
+				throw new Error("公式有误");
+			}
+			function parseUnary() {
+				if (peek() && peek().t === "-") { p += 1; return -parseUnary(); }
+				if (peek() && peek().t === "+") { p += 1; return parseUnary(); }
+				return parsePrimary();
+			}
+			function parseMulDiv() {
+				let left = parseUnary();
+				while (peek() && (peek().t === "*" || peek().t === "/")) {
+					const op = peek().t; p += 1;
+					const right = parseUnary();
+					left = op === "*" ? left * right : left / right;
+				}
+				return left;
+			}
+			function parseAddSub() {
+				let left = parseMulDiv();
+				while (peek() && (peek().t === "+" || peek().t === "-")) {
+					const op = peek().t; p += 1;
+					const right = parseMulDiv();
+					left = op === "+" ? left + right : left - right;
+				}
+				return left;
+			}
+			function parseExpr() { return parseAddSub(); }
+			const result = parseExpr();
+			if (p < tokens.length) throw new Error("公式有多余内容");
+			if (typeof result !== "number" || Number.isNaN(result)) throw new Error("结果无数值");
+			return result;
+		}
+
+		/** 单元格源码文本：结果走 data-fx 属性 + 伪元素渲染，不进文本节点，直接读 innerText 即可。 */
+		function twCellText(td) {
+			return (td.innerText || td.textContent || "").trim();
+		}
+		/** 扫描表格：= 开头的单元格在渲染态追加只读结果标签，源码原文保留；支持公式格链式合计。 */
+		function twEnhanceTables(root) {
+			root.querySelectorAll("table").forEach((table) => {
+				const trs = Array.from(table.querySelectorAll("tr"));
+				const raw = trs.map((tr) => Array.from(tr.querySelectorAll("th,td")).map((td) => twCellText(td)));
+				const res = trs.map(() => []);
+				// 第一遍：逐格求值并缓存；被引用的公式格优先用已算出的数值
+				trs.forEach((tr, r) => {
+					Array.from(tr.querySelectorAll("th,td")).forEach((td, c) => {
+						const text = raw[r][c];
+						if (!/^=/.test(text)) { res[r][c] = null; return; }
+						const grid = raw.map((row, rr) => row.map((cell, cc) =>
+							(typeof res[rr][cc] === "number" && !Number.isNaN(res[rr][cc])) ? String(res[rr][cc]) : cell
+						));
+						try { res[r][c] = twEvalFormula(grid, text); } catch (e) { res[r][c] = NaN; }
+					});
+				});
+				// 第二遍：结果写进 data-fx 属性，由 CSS 伪元素渲染；不插入子节点，避免被 Vditor 回读进 markdown 源码
+				trs.forEach((tr, r) => {
+					Array.from(tr.querySelectorAll("th,td")).forEach((td, c) => {
+						if (!/^=/.test(raw[r][c])) { delete td.dataset.fx; return; }
+						const v = res[r][c];
+						td.dataset.fx = (typeof v === "number" && !Number.isNaN(v)) ? twFormatNum(v) : "公式有误";
+						td.title = raw[r][c];
+					});
+				});
+			});
+		}
+
+		/** 连续的单图段落聚合成画廊网格；只改展示层 DOM，不动 markdown 源码。可幂等重建。 */
+		function twGroupGallery(root) {
+			// 先解包上一轮的画廊，把图片段落还原回正文直属子级
+			Array.from(root.querySelectorAll(":scope > .tw-gallery")).forEach((g) => {
+				const frag = document.createDocumentFragment();
+				while (g.firstChild) frag.appendChild(g.firstChild);
+				g.replaceWith(frag);
+			});
+			const groups = [];
+			let cur = [];
+			Array.from(root.children).forEach((node) => {
+				const isImgP = node.tagName === "P" && node.querySelector("img");
+				if (isImgP) cur.push(node);
+				else { if (cur.length) groups.push(cur); cur = []; }
+			});
+			if (cur.length) groups.push(cur);
+			groups.forEach((group) => {
+				if (group.length < 2) return;
+				const wrap = document.createElement("div");
+				wrap.className = "tw-gallery";
+				wrap.dataset.count = String(group.length);
+				group[0].before(wrap);
+				group.forEach((p) => wrap.appendChild(p));
+			});
+		}
+
+		// ---- 灯箱单例：离线无依赖，缩放 / 平移 / 切换 / Esc ----
+		const twLightbox = (() => {
+			let box = null;
+			let imgEl = null;
+			let countEl = null;
+			let imgs = [];
+			let idx = 0;
+			let scale = 1;
+			let tx = 0;
+			let ty = 0;
+			let dragging = false;
+			let moved = false;
+			let startX = 0;
+			let startY = 0;
+			let startTx = 0;
+			let startTy = 0;
+			const listeners = [];
+
+			function build() {
+				if (box) return;
+				box = document.createElement("div");
+				box.className = "tw-lb";
+				box.innerHTML =
+					'<img alt="" draggable="false" />' +
+					'<button type="button" class="tw-lb-btn tw-lb-close" aria-label="关闭">✕</button>' +
+					'<button type="button" class="tw-lb-btn tw-lb-prev" aria-label="上一张">‹</button>' +
+					'<button type="button" class="tw-lb-btn tw-lb-next" aria-label="下一张">›</button>' +
+					'<div class="tw-lb-count"></div>';
+				imgEl = box.querySelector("img");
+				countEl = box.querySelector(".tw-lb-count");
+				document.body.appendChild(box);
+
+				box.querySelector(".tw-lb-close").addEventListener("click", close);
+				box.querySelector(".tw-lb-prev").addEventListener("click", (e) => { e.stopPropagation(); step(-1); });
+				box.querySelector(".tw-lb-next").addEventListener("click", (e) => { e.stopPropagation(); step(1); });
+				box.addEventListener("click", (e) => { if (e.target === box) close(); });
+				imgEl.addEventListener("wheel", (e) => { e.preventDefault(); zoom(e.deltaY < 0 ? 1.12 : 0.89); }, { passive: false });
+				imgEl.addEventListener("dblclick", resetTransform);
+				imgEl.addEventListener("mousedown", (e) => {
+					dragging = true; moved = false;
+					startX = e.clientX; startY = e.clientY; startTx = tx; startTy = ty;
+					imgEl.classList.add("dragging");
+				});
+				document.addEventListener("mousemove", onMove);
+				document.addEventListener("mouseup", onUp);
+				document.addEventListener("keydown", onKey);
+			}
+			function onMove(e) {
+				if (!dragging) return;
+				const dx = e.clientX - startX, dy = e.clientY - startY;
+				if (Math.abs(dx) + Math.abs(dy) > 3) moved = true;
+				tx = startTx + dx; ty = startTy + dy;
+				applyTransform();
+			}
+			function onUp() {
+				dragging = false;
+				if (imgEl) imgEl.classList.remove("dragging");
+			}
+			function onKey(e) {
+				if (!box || box.style.display === "none") return;
+				if (e.key === "Escape") close();
+				else if (e.key === "ArrowLeft") step(-1);
+				else if (e.key === "ArrowRight") step(1);
+			}
+			function applyTransform() {
+				if (imgEl) imgEl.style.transform = "translate(" + tx + "px," + ty + "px) scale(" + scale + ")";
+			}
+			function resetTransform() { scale = 1; tx = 0; ty = 0; applyTransform(); }
+			function zoom(f) {
+				scale = Math.min(4, Math.max(0.5, scale * f));
+				if (scale === 1) { tx = 0; ty = 0; }
+				applyTransform();
+			}
+			function step(d) {
+				if (!imgs.length) return;
+				idx = (idx + d + imgs.length) % imgs.length;
+				render();
+			}
+			function render() {
+				const src = imgs[idx];
+				imgEl.src = src.getAttribute("src");
+				imgEl.alt = src.getAttribute("alt") || "";
+				countEl.textContent = (idx + 1) + " / " + imgs.length;
+				resetTransform();
+			}
+			function open(list, i) {
+				build();
+				imgs = list;
+				idx = i;
+				box.style.display = "flex";
+				render();
+			}
+			function close() {
+				if (box) box.style.display = "none";
+				imgs = [];
+			}
+			function onClick(e, rootEl) {
+				const img = e.target.closest && e.target.closest("img");
+				if (!img) return;
+				const scope = (rootEl && rootEl.querySelector) ? rootEl : document;
+				const list = Array.from(scope.querySelectorAll("img"));
+				const i = list.indexOf(img);
+				if (i >= 0) open(list, i);
+			}
+			function bind(root) {
+				const handler = (e) => onClick(e, root);
+				root.addEventListener("click", handler);
+				listeners.push({ root, handler });
+			}
+			function unbind(root) {
+				for (let k = listeners.length - 1; k >= 0; k -= 1) {
+					const l = listeners[k];
+					if (l.root === root) { l.root.removeEventListener("click", l.handler); listeners.splice(k, 1); }
+				}
+			}
+			return { bind, unbind, close };
+		})();
+
+		/** 挂载渲染层增强：画廊聚合 + 表格公式；observer 防抖重建（Vditor 每次输入会重渲染正文）。返回卸载函数。 */
+		function twEnhanceNote(root) {
+			let timer = null;
+			let mo = null;
+			// 自己改 DOM 会触发 observer，先断开再改，避免自我触发形成改写死循环
+			const apply = () => {
+				if (mo) mo.disconnect();
+				try { twGroupGallery(root); twEnhanceTables(root); } catch (e) {}
+				if (mo) mo.observe(root, { childList: true, subtree: true });
+			};
+			apply();
+			mo = new MutationObserver(() => { clearTimeout(timer); timer = setTimeout(apply, 120); });
+			mo.observe(root, { childList: true, subtree: true });
+			return () => { clearTimeout(timer); if (mo) mo.disconnect(); };
 		}
 
 		// ===== 工具 =====
@@ -776,6 +1184,7 @@ window.__ModuleLoader__.load({
 
 		// ===== 通用样式对象（8080 CSS 形状） =====
 		const S = {
+			linkBtn: { border: "none", background: "transparent", color: C.text2, fontSize: 12, cursor: "pointer", padding: "2px 0", fontFamily: FONT, textDecoration: "underline" },
 			page: { flex: 1, display: "flex", overflow: "hidden", height: "100%", background: C.page, color: C.text0, fontFamily: FONT, fontSize: 14, lineHeight: 1.6, boxSizing: "border-box" },
 			sideBar: { width: 200, borderRight: "1px solid " + C.border, padding: "16px 12px", overflowY: "auto", flexShrink: 0, boxSizing: "border-box" },
 			sectionLabel: { fontSize: 12, fontWeight: 600, color: C.text2, padding: "8px 8px 4px", textTransform: "uppercase", letterSpacing: 0.5 },
@@ -893,6 +1302,284 @@ window.__ModuleLoader__.load({
 			if (s === shiftYmd(today, 1)) return base + " · 明天";
 			if (s < today) return base + " · 已逾期";
 			return base;
+		}
+
+		function FeishuBar(props) {
+			const [status, setStatus] = useState(null);
+			const [open, setOpen] = useState(false);
+			const [appId, setAppId] = useState("");
+			const [secret, setSecret] = useState("");
+			const [enabled, setEnabled] = useState(true);
+			const [whitelist, setWhitelist] = useState("");
+			const [requireMention, setRequireMention] = useState(true);
+			const [remindOn, setRemindOn] = useState(false);
+			const [dailyAt, setDailyAt] = useState("08:30");
+			const [todoAt, setTodoAt] = useState("09:00");
+			const [lead, setLead] = useState(15);
+			const [quietStart, setQuietStart] = useState("22:00");
+			const [quietEnd, setQuietEnd] = useState("08:00");
+			const [saving, setSaving] = useState(false);
+			const [result, setResult] = useState("");
+			const [askText, setAskText] = useState("今天有哪些会议和待办？");
+			const [asking, setAsking] = useState(false);
+			const [askResult, setAskResult] = useState("");
+
+			const refresh = () =>
+				api("/tidywork-api/feishu/status")
+					.then((d) => setStatus(d || null))
+					.catch(() => setStatus(null));
+
+			const hydrate = (d) => {
+				if (!d) return;
+				const r = d.remind || {};
+				setAppId(d.appId || "");
+				setEnabled(d.enabled !== false);
+				setRequireMention(Boolean(d.group && d.group.requireMention));
+				setWhitelist((d.allowedOpenIds || d.whitelist || []).join(", "));
+				setRemindOn(Boolean(r.enabled));
+				setDailyAt(r.dailyAt || "08:30");
+				setTodoAt(r.todoAt || "09:00");
+				setLead(Number(r.meetingLeadMinutes) || 15);
+				setQuietStart(r.quietStart || "22:00");
+				setQuietEnd(r.quietEnd || "08:00");
+			};
+
+			useEffect(() => { refresh().then(hydrate); }, []);
+			useEffect(() => {
+				if (!open) return;
+				refresh().then(hydrate);
+			}, [open]);
+			// 顶栏「⋯」菜单里的「飞书联动」通过事件把这里叫起来，弹窗仍挂在本组件里，不受菜单开关影响
+			useEffect(() => {
+				// 只在浏览器环境挂事件；测试桩/SSR 下 document 可能没有 addEventListener
+				if (typeof document === "undefined" || typeof document.addEventListener !== "function") return;
+				const onOpen = () => setOpen(true);
+				document.addEventListener("tidywork:feishu-open", onOpen);
+				return () => document.removeEventListener("tidywork:feishu-open", onOpen);
+			}, []);
+
+			const connected = !!(status && status.connected);
+			const configured = !!(status && status.configured);
+			const dotColor = connected ? C.success : configured ? C.warning : C.text2;
+
+			const save = () => {
+				if (saving) return;
+				setSaving(true);
+				setResult("");
+				// M18：载荷按 4.8.55 契约字段（whitelist/dailyAt/todoAt/…）提交，后端再映射到桥配置。
+				const body = {
+					appId: appId.trim(),
+					enabled,
+					whitelist: whitelist.split(/[,，\s]+/).map((s) => s.trim()).filter(Boolean),
+					dailyAt: remindOn ? dailyAt : null,
+					todoAt: remindOn ? todoAt : null,
+					meetingLeadMinutes: Number(lead) || 0,
+					quietStart,
+					quietEnd
+				};
+				if (secret.trim()) body.appSecret = secret.trim();
+				api("/tidywork-api/feishu/config", { method: "POST", body: JSON.stringify(body), timeoutMs: 30000 })
+					.then((d) => {
+						setSecret("");
+						hydrate(d);
+						setStatus(d);
+						const err = d && d.lastError;
+						setResult(err ? "已保存，但连接失败：" + err : d && d.connected ? "已保存，长连接已建立" : "已保存，正在连接…");
+						toast("飞书配置已保存");
+					})
+					.catch((e) => setResult(e && e.message ? e.message : String(e)))
+					.then(() => { setSaving(false); refresh(); });
+			};
+
+			const clear = () => {
+				if (saving) return;
+				setSaving(true);
+				api("/tidywork-api/feishu/config", { method: "POST", body: JSON.stringify({ clear: true }), timeoutMs: 30000 })
+					.then((d) => { setAppId(""); setSecret(""); hydrate(d); setStatus(d); setResult("已清除飞书凭据"); })
+					.catch((e) => setResult(e && e.message ? e.message : String(e)))
+					.then(() => setSaving(false));
+			};
+
+			const test = () => {
+				if (saving) return;
+				setSaving(true);
+				api("/tidywork-api/feishu/test", { method: "POST", body: "{}", timeoutMs: 30000 })
+					.then(() => setResult("测试消息已发出，去飞书看看"))
+					.catch((e) => setResult(e && e.message ? e.message : String(e)))
+					.then(() => setSaving(false));
+			};
+
+			const localAsk = () => {
+				if (asking) return;
+				setAsking(true);
+				setAskResult("正在 TidyWork 会话里跑，最长两分钟…");
+				api("/tidywork-api/feishu/ask", { method: "POST", body: JSON.stringify({ text: askText }), timeoutMs: 150000 })
+					.then((d) => setAskResult((d && d.reply) || "没有返回内容"))
+					.catch((e) => setAskResult("失败：" + (e && e.message ? e.message : String(e))))
+					.then(() => setAsking(false));
+			};
+
+			const line = (text, color) =>
+				h("div", { style: { fontSize: 12, color: color || C.text2, lineHeight: 1.7, marginBottom: 6 } }, text);
+
+			return h(
+				"span",
+				{ style: { display: "inline-flex", alignItems: "center" } },
+				h(
+					"button",
+					{
+						type: "button",
+						onClick: () => setOpen(true),
+						title: connected ? "飞书长连接已建立" : configured ? "已配置，连接未就绪" : "配置飞书联动",
+						style: Object.assign({}, S.btnGhost, { display: props.hideTrigger ? "none" : "inline-flex", alignItems: "center", gap: 6, border: "1px solid " + C.border, borderRadius: 6, padding: "6px 10px" })
+					},
+					h("span", { style: { width: 7, height: 7, borderRadius: 99, background: dotColor } }),
+					status && status.bot && status.bot.name ? status.bot.name : "飞书"
+				),
+				h(
+					Modal,
+					{ open: open, title: "飞书联动", onClose: () => { setOpen(false); setResult(""); setAskResult(""); } },
+					line(
+						connected
+							? "长连接已建立" + (status && status.bot && status.bot.name ? "（" + status.bot.name + "）" : "") + "；私聊直接答，群里 @ 才答。"
+							: configured
+								? "已保存凭据，连接状态：" + ((status && status.state) || "未就绪") + (status && status.lastError ? "｜" + status.lastError : "")
+								: "还没配置。去飞书开发者后台建一个企业自建应用，开启机器人能力与长连接事件订阅，把 App ID / Secret 填进来。"
+					),
+					h(
+						Field,
+						{ label: "App ID（cli_ 开头）" },
+						h("input", {
+							style: S.input,
+							value: appId,
+							placeholder: "cli_xxxxxxxxxxxxxxxx",
+							onChange: (e) => setAppId(e.target.value),
+							spellCheck: false,
+							autoComplete: "off"
+						})
+					),
+					h(
+						Field,
+						{ label: "App Secret（留空 = 不改）" },
+						h("input", {
+							style: S.input,
+							type: "password",
+							value: secret,
+							placeholder: status && status.hasSecret ? "已保存，如需更换请重新填写" : "粘贴 App Secret",
+							onChange: (e) => setSecret(e.target.value),
+							autoComplete: "new-password",
+							spellCheck: false
+						})
+					),
+					h(
+						"div",
+						{ style: { display: "flex", gap: 16, flexWrap: "wrap", marginBottom: 8 } },
+						h("label", { style: { fontSize: 12.5, color: C.text1, display: "flex", gap: 6, alignItems: "center" } },
+							h("input", { type: "checkbox", checked: enabled, onChange: (e) => setEnabled(e.target.checked) }),
+							"启用机器人"
+						),
+						h("label", { style: { fontSize: 12.5, color: C.text1, display: "flex", gap: 6, alignItems: "center" } },
+							h("input", { type: "checkbox", checked: requireMention, onChange: (e) => setRequireMention(e.target.checked) }),
+							"群里必须 @ 才响应"
+						)
+					),
+					h(
+						Field,
+						{ label: "允许的 open_id 白名单（逗号分隔，留空 = 不限制）" },
+						h("input", {
+							style: S.input,
+							value: whitelist,
+							placeholder: "ou_xxxxxxxxxxxxxxxx",
+							onChange: (e) => setWhitelist(e.target.value),
+							spellCheck: false,
+							autoComplete: "off"
+						})
+					),
+					h("div", { style: { fontSize: 12, fontWeight: 600, color: C.text1, margin: "10px 0 6px" } }, "提醒"),
+					h(
+						"div",
+						{ style: { display: "flex", gap: 14, flexWrap: "wrap", alignItems: "center", marginBottom: 6 } },
+						h("label", { style: { fontSize: 12.5, color: C.text1, display: "flex", gap: 6, alignItems: "center" } },
+							h("input", { type: "checkbox", checked: remindOn, onChange: (e) => setRemindOn(e.target.checked) }),
+							"开启提醒"
+						),
+						h("span", { style: { fontSize: 12, color: C.text2 } }, "早报"),
+						h("input", { style: Object.assign({}, S.input, { width: 96, padding: "4px 6px" }), type: "time", value: dailyAt, onChange: (e) => setDailyAt(e.target.value) }),
+						h("span", { style: { fontSize: 12, color: C.text2 } }, "待办"),
+						h("input", { style: Object.assign({}, S.input, { width: 96, padding: "4px 6px" }), type: "time", value: todoAt, onChange: (e) => setTodoAt(e.target.value) })
+					),
+					h(
+						"div",
+						{ style: { display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center", marginBottom: 6 } },
+						h("span", { style: { fontSize: 12, color: C.text2 } }, "会前"),
+						h("input", {
+							style: Object.assign({}, S.input, { width: 64, padding: "4px 6px" }),
+							type: "number",
+							min: 0,
+							max: 180,
+							value: lead,
+							onChange: (e) => setLead(e.target.value)
+						}),
+						h("span", { style: { fontSize: 12, color: C.text2 } }, "分钟｜免打扰"),
+						h("input", { style: Object.assign({}, S.input, { width: 96, padding: "4px 6px" }), type: "time", value: quietStart, onChange: (e) => setQuietStart(e.target.value) }),
+						h("span", { style: { fontSize: 12, color: C.text2 } }, "–"),
+						h("input", { style: Object.assign({}, S.input, { width: 96, padding: "4px 6px" }), type: "time", value: quietEnd, onChange: (e) => setQuietEnd(e.target.value) })
+					),
+					status && status.targets && status.targets.length
+						? line("已捕获 " + status.targets.length + " 个推送目标（发过消息的私聊/群会自动登记），提醒会发到这些会话。")
+						: line("还没有推送目标：先在飞书里给机器人发一句话，之后提醒会发到那个会话。"),
+					result
+						? h(
+								"div",
+								{
+									style: {
+										fontSize: 12, lineHeight: 1.7, color: C.text1, background: C.page, border: "1px solid " + C.border,
+										borderRadius: 6, padding: 8, margin: "4px 0 8px", whiteSpace: "pre-wrap", wordBreak: "break-word"
+									}
+								},
+								result
+							)
+						: null,
+					h(
+						"div",
+						{ style: Object.assign({}, S.footRow, { marginBottom: 10 }) },
+						status && (status.configured || status.appId)
+							? h("button", { type: "button", onClick: clear, disabled: saving, style: Object.assign({}, S.linkBtn, { marginRight: "auto" }) }, "清除飞书凭据")
+							: null,
+						h("button", { type: "button", onClick: test, disabled: saving || !connected, style: Object.assign({}, S.btnGhost, { opacity: connected ? 1 : 0.5 }) }, "发测试消息"),
+						h("button", { type: "button", onClick: () => { setOpen(false); setResult(""); setAskResult(""); }, style: S.btnGhost }, "关闭"),
+						h(
+							"button",
+							{ type: "button", onClick: save, disabled: saving, style: Object.assign({}, S.btnPrimary, { opacity: saving ? 0.6 : 1 }) },
+							saving ? "保存中…" : "保存并连接"
+						)
+					),
+					h("div", { style: { fontSize: 12, fontWeight: 600, color: C.text1, margin: "6px 0 6px" } }, "本地测试问答（不经过飞书）"),
+					h(
+						"div",
+						{ style: { display: "flex", gap: 8, alignItems: "center" } },
+						h("input", {
+							style: Object.assign({}, S.input, { flex: 1 }),
+							value: askText,
+							onChange: (e) => setAskText(e.target.value),
+							placeholder: "例如：明天下午三点跟产品过一版，帮我建个会议"
+						}),
+						h("button", { type: "button", onClick: localAsk, disabled: asking, style: Object.assign({}, S.btnGhost, { opacity: asking ? 0.6 : 1 }) }, asking ? "跑着…" : "问一句")
+					),
+					askResult
+						? h(
+								"div",
+								{
+									style: {
+										fontSize: 12, lineHeight: 1.7, color: C.text1, background: C.page, border: "1px solid " + C.border,
+										borderRadius: 6, padding: 8, marginTop: 6, maxHeight: 200, overflowY: "auto", whiteSpace: "pre-wrap", wordBreak: "break-word"
+									}
+								},
+								askResult
+							)
+						: null
+				)
+			);
 		}
 
 		function DuePicker(props) {
@@ -3486,6 +4173,21 @@ window.__ModuleLoader__.load({
 			const valueRef = useRef(props.value);
 			valueRef.current = props.value;
 			const [failed, setFailed] = useState(false);
+			// 渲染层增强（画廊 / 表格公式 / 灯箱）的绑定句柄，卸载与正文重绘时滚替换
+			const enhanceRef = useRef(null);
+			const rootRef = useRef(null);
+
+			/** 正文根节点换了就重挂增强：Vditor 重渲染会换掉 .vditor-reset。 */
+			const bindEnhance = (host) => {
+				if (!host || typeof host.querySelector !== "function") return;
+				const root = host.querySelector(".vditor-ir > .vditor-reset") || host.querySelector(".vditor-reset");
+				if (!root || root === rootRef.current) return;
+				if (enhanceRef.current) { try { enhanceRef.current(); } catch (e) {} enhanceRef.current = null; }
+				if (rootRef.current) twLightbox.unbind(rootRef.current);
+				rootRef.current = root;
+				enhanceRef.current = twEnhanceNote(root);
+				twLightbox.bind(root);
+			};
 
 			useEffect(() => {
 				let alive = true;
@@ -3516,10 +4218,10 @@ window.__ModuleLoader__.load({
 								markdown: { sanitize: true, toc: false }
 							},
 							input: (v) => { if (pushRef.current) return; if (props.onChange) props.onChange(v); },
-							after: () => { pushRef.current = false; }
+							after: () => { pushRef.current = false; bindEnhance(hostRef.current); }
 						});
 						const host = hostRef.current;
-						host.addEventListener("click", (e) => {
+						if (host && typeof host.addEventListener === "function") host.addEventListener("click", (e) => {
 							const t = e.target;
 							if (!t || !t.closest) return;
 							const a = t.closest('a[href^="todo:"],a[href^="meeting:"]');
@@ -3538,6 +4240,9 @@ window.__ModuleLoader__.load({
 					});
 				return () => {
 					alive = false;
+					if (enhanceRef.current) { try { enhanceRef.current(); } catch (e) {} enhanceRef.current = null; }
+					if (rootRef.current) { twLightbox.unbind(rootRef.current); rootRef.current = null; }
+					twLightbox.close();
 					if (vdRef.current) { try { vdRef.current.destroy(); } catch (e) {} vdRef.current = null; }
 				};
 			}, []);
@@ -3551,6 +4256,7 @@ window.__ModuleLoader__.load({
 					pushRef.current = true;
 					try { vdRef.current.setValue(props.value || ""); } catch (e) {}
 					pushRef.current = false;
+					bindEnhance(hostRef.current);
 				}
 			}, [props.value]);
 
@@ -3581,8 +4287,9 @@ window.__ModuleLoader__.load({
 			const [versions, setVersions] = useState([]);
 			const [linkOpen, setLinkOpen] = useState(false);
 			const [linkItems, setLinkItems] = useState({ todos: [], meetings: [] });
-			// M06：并行编辑器选择（current=legacy 默认；vditor=并行可选项）。偏好记忆但缺省 current。
-			const [edKind, setEdKind] = useState(readNoteEditorPref());
+			// 编辑器选择以 localStorage 偏好为准（缺省 vditor）；tick 只用来触发一次重渲染。
+			const [edTick, setEdTick] = useState(0);
+			const edKind = readNoteEditorPref();
 
 			const taRef = useRef(null);
 			const previewRef = useRef(null);
@@ -3593,16 +4300,17 @@ window.__ModuleLoader__.load({
 			const live = useRef({});
 			live.current = { current, title, content, format, tagsText, pinned, rev, dirty };
 			const diffOn = uiDiffOn();
-			// M06：仅 flag on、偏好 vditor、且为 Markdown 笔记时才挂并行 Vditor；纯文本笔记保持 legacy。
-			const useVditor = diffOn && edKind === "vditor" && format === "markdown";
+			// 4.8.55 起 Vditor 是 Markdown 笔记的默认编辑器（偏好缺省即 vditor）；纯文本笔记保持 legacy。
+			// 不再受 M06 差异开关约束：开关只决定是否出现「当前 / Vditor」切换入口之外的附加信息。
+			const useVditor = edKind === "vditor" && format === "markdown";
 			const chooseEditor = (kind) => {
 				if (kind === "vditor" && format !== "markdown") { toast("纯文本笔记请使用当前编辑器"); return; }
-				setEdKind(kind);
 				try { localStorage.setItem(NOTE_EDITOR_KEY, kind); } catch (e) {}
+				setEdTick(edTick + 1);
 			};
 			const fallbackToLegacy = () => {
-				setEdKind("current");
 				try { localStorage.setItem(NOTE_EDITOR_KEY, "current"); } catch (e) {}
+				setEdTick(edTick + 1);
 				toast("Vditor 不可用，已切回当前编辑器");
 			};
 
@@ -4246,8 +4954,8 @@ window.__ModuleLoader__.load({
 					{ label: "图片", run: () => fileRef.current && fileRef.current.click() }
 				]).map((it) => h("button", { key: it.label, className: "tw-tool", onClick: it.run, type: "button" }, it.label)),
 				h("div", { style: { flex: 1 } }),
-				// M06-D1：编辑器切换入口仅 flag on 出现；默认 current，可一键切回。纯文本笔记不可切 Vditor。
-				diffOn ? [
+				// 编辑器入口常显：默认 Vditor，可一键切回当前四态编辑器。纯文本笔记不可切 Vditor。
+				[
 					{ id: "current", label: "当前" },
 					{ id: "vditor", label: "Vditor" }
 				].map((it) =>
@@ -4259,7 +4967,7 @@ window.__ModuleLoader__.load({
 						disabled: it.id === "vditor" && format !== "markdown",
 						style: edKind === it.id && !(it.id === "vditor" && format !== "markdown") ? { background: C.accentSoft, color: C.accent, fontWeight: 600 } : null
 					}, it.label)
-				) : null,
+				),
 				useVditor ? null : [
 					{ id: "live", label: "即时" },
 					{ id: "edit", label: "编辑" },
@@ -5000,6 +5708,8 @@ window.__ModuleLoader__.load({
 					h(
 						"div",
 						{ style: { display: "flex", alignItems: "center", gap: 8 } },
+						// M18：顶栏飞书入口（点开是配置弹窗），未配置时灰点、连上后绿点
+						h(FeishuBar, { onDone: () => {} }),
 						// v3.16：下拉与「开始对话」一并去掉 —— 三个分项都进同一个今日会话、用的是同一段系统提示，
 						// 留着只是三个按钮做同一件事。现在点它 = 回到今天的 TidyWork 会话。
 						h(

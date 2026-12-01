@@ -12,7 +12,7 @@
 // 跨容器重建与跨会话存活。首次无文件时写入示例数据。不触碰 DSH 任何原生功能。
 import { readFile, writeFile, mkdir, rename, unlink } from "node:fs/promises";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { dirname, join, sep } from "node:path";
+import { basename, dirname, join, sep } from "node:path";
 import { homedir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { randomBytes, createHash } from "node:crypto";
@@ -784,7 +784,7 @@ function sendJson(res, status, payload) {
 /**
  * 读取数据文件；缺失时写入种子数据（seedsKey 提供）并返回。
  */
-async function readStore(file, seedsKey) {
+async function readStoreFile(file, seedsKey) {
   try {
     return JSON.parse(await readFile(file, "utf8"));
   } catch (error) {
@@ -824,7 +824,7 @@ function withQueue(key, fn) {
 }
 
 /** 原子落盘：先写临时文件再 rename，进程中途退出也不会留下半个 JSON。 */
-async function saveStore(file, data) {
+async function saveStoreFile(file, data) {
   await mkdir(dirname(file), { recursive: true });
   const tmp = file + ".tmp-" + process.pid + "-" + Math.random().toString(36).slice(2, 8);
   try {
@@ -834,6 +834,135 @@ async function saveStore(file, data) {
     try { await unlink(tmp); } catch (e) {}
     throw error;
   }
+}
+
+// ===== 笔记正文拆文件：notes.json 只存索引，正文与版本落 notes/<id>.json =====
+// 3.42 口径：索引项只留元数据 + contentHash；正文按 id 单独落盘，避免整库读写被长文拖慢。
+// 对上层保持透明：readStore/saveStore 识别 notes.json 后自动走这里，调用点不需要改。
+const NOTES_STORE_SCHEMA = 2;
+const noteBodyCache = new Map();
+
+function isNotesStoreFile(file) {
+  return basename(String(file)) === "notes.json";
+}
+function notesDirPath() {
+  return join(dataRoot(), "notes");
+}
+function noteBodyPath(id) {
+  return join(notesDirPath(), String(id) + ".json");
+}
+/** 正文指纹：正文 + 版本一起算，任一变化即触发正文落盘。 */
+function noteBodyHash(note) {
+  return createHash("sha256")
+    .update(JSON.stringify({ c: note.content == null ? "" : String(note.content), v: Array.isArray(note.versions) ? note.versions : [] }))
+    .digest("hex")
+    .slice(0, 16);
+}
+/** 指纹挂在不可枚举属性上：不影响导出 checksum 与既有返回结构。 */
+function attachNoteBodyHash(note, hash) {
+  Object.defineProperty(note, "__bodyHash", { value: hash, enumerable: false, configurable: true, writable: true });
+  return note;
+}
+async function readNoteBodyFile(id) {
+  try {
+    return JSON.parse(await readFile(noteBodyPath(id), "utf8"));
+  } catch (error) {
+    if (error.code === "ENOENT") return null;
+    throw error;
+  }
+}
+async function writeNoteBodyFile(note) {
+  const file = noteBodyPath(note.id);
+  await mkdir(dirname(file), { recursive: true });
+  await writeFile(file, JSON.stringify({
+    id: note.id,
+    content: note.content == null ? "" : String(note.content),
+    versions: Array.isArray(note.versions) ? note.versions : []
+  }, null, 2), "utf8");
+}
+/** 读索引 + 按需回灌正文；老格式（索引里带 content）就地迁移成本地文件。 */
+async function readNotesStore(file, seedsKey) {
+  const store = await readStoreFile(file, seedsKey);
+  const items = Array.isArray(store.items) ? store.items : [];
+  const out = [];
+  let migrated = false;
+  for (const item of items) {
+    if (!item || typeof item !== "object") { out.push(item); continue; }
+    const id = String(item.id || "");
+    let body = null;
+    if (id) {
+      const cached = noteBodyCache.get(id);
+      if (cached && item.contentHash && cached.hash === item.contentHash) {
+        body = cached;
+      } else {
+        const raw = await readNoteBodyFile(id);
+        if (raw) {
+          body = { hash: noteBodyHash(raw), content: raw.content, versions: raw.versions };
+          noteBodyCache.set(id, body);
+        }
+      }
+    }
+    const note = Object.assign({}, item);
+    if (body) {
+      note.content = body.content == null ? "" : body.content;
+      if (Array.isArray(body.versions)) note.versions = body.versions;
+    } else if ("content" in note) {
+      if (id) await writeNoteBodyFile(note);
+      migrated = true;
+    }
+    if ("content" in item || "versions" in item) migrated = true;
+    out.push(attachNoteBodyHash(note, noteBodyHash(note)));
+  }
+  store.items = out;
+  if (migrated) await saveNotesStore(file, store);
+  return store;
+}
+/** 写正文（仅变化的）+ 重写索引；顺带清掉已删除笔记的正文文件。 */
+async function saveNotesStore(file, store) {
+  const items = Array.isArray(store.items) ? store.items : [];
+  const keep = new Set();
+  const index = [];
+  for (const note of items) {
+    if (!note || typeof note !== "object") continue;
+    const id = String(note.id || "");
+    if (!id) continue;
+    keep.add(id);
+    const hash = noteBodyHash(note);
+    if (note.__bodyHash !== hash) {
+      await writeNoteBodyFile(note);
+      noteBodyCache.set(id, { hash, content: note.content == null ? "" : String(note.content), versions: Array.isArray(note.versions) ? note.versions : [] });
+      attachNoteBodyHash(note, hash);
+    }
+    const entry = Object.assign({}, note);
+    delete entry.content;
+    delete entry.versions;
+    entry.contentHash = hash;
+    index.push(entry);
+  }
+  await saveStoreFile(file, Object.assign({}, store, { schema: NOTES_STORE_SCHEMA, items: index }));
+  try {
+    const dir = notesDirPath();
+    if (existsSync(dir)) {
+      for (const name of readdirSync(dir)) {
+        if (!name.endsWith(".json")) continue;
+        const id = name.slice(0, -5);
+        if (!keep.has(id)) {
+          noteBodyCache.delete(id);
+          await unlink(join(dir, name)).catch(() => {});
+        }
+      }
+    }
+  } catch (e) {}
+}
+
+async function readStore(file, seedsKey) {
+  if (isNotesStoreFile(file)) return readNotesStore(file, seedsKey);
+  return readStoreFile(file, seedsKey);
+}
+
+async function saveStore(file, data) {
+  if (isNotesStoreFile(file)) return saveNotesStore(file, data);
+  return saveStoreFile(file, data);
 }
 
 function escStr(v, max) {
@@ -3810,8 +3939,29 @@ async function apply(ctx) {
   noteTools = createNoteTools({ dataRoot, readStore, join });
   const disposeNoteTools = noteTools.tools.map((tool) => ctx.tools.register(tool));
 
-  // M12 飞书条件服务：仅装配隔离降级模块；不注册 DSH 工具、不建 WS、不发起外联。
-  feishuService = createFeishuService({ ctx, dataRoot, saveStore, readStore });
+  // M12/M18 飞书服务：契约层 + 真实长连接桥（3.42 移植）。只在配置启用且凭据齐备时外连；
+  // 不注册 DSH 工具，问答走宿主的 sessionController。
+  feishuService = createFeishuService({
+    ctx,
+    dataRoot,
+    saveStore,
+    readStore,
+    log: (message) => console.log(String(message)),
+    getWorkspaceId: () => {
+      try {
+        const registry = ctx && ctx.workspaceRegistry;
+        const list = registry && typeof registry.list === "function" ? registry.list() : null;
+        const first = Array.isArray(list) && list.length ? list[0] : null;
+        return String((first && (first.id || first.workspaceId)) || "");
+      } catch (error) {
+        return "";
+      }
+    },
+    readTodos: async () => ((await readStore(join(dataRoot(), "todos.json"), "todos")).items || []),
+    readMeetings: async () => ((await readStore(join(dataRoot(), "meetings.json"), "meetings")).items || [])
+  });
+  // 装配后异步拉起到配置一致的状态；失败只写日志，不影响其它能力。
+  Promise.resolve(feishuService.init()).catch((error) => console.error("[tidywork] feishu init failed: " + String(error)));
   // 旧 3 个「直接写库」工具停用保留（定义仍在文件里，需要回滚时改回注册即可）。
   // const disposeTodo = ctx.tools.register(TODO_ADD_TOOL);
   // const disposeMeeting = ctx.tools.register(MEETING_ADD_TOOL);

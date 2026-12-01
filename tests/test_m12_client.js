@@ -111,25 +111,26 @@ function main() {
     assert.strictEqual(exports.uiDiff.diffs.filter((d) => d.id.startsWith("M10-")).length, 1);
     assert.strictEqual(exports.uiDiff.diffs.filter((d) => d.id.startsWith("M09-")).length, 1);
     assert.ok(!exports.uiDiff.enabled || exports.uiDiff.enabled === false, "默认 off");
+    const m18 = exports.uiDiff.diffs.filter((d) => d.id === "M18-D1");
+    assert.strictEqual(m18.length, 1, "M18-D1 登记 1 条（真实飞书联动）");
+    assert.strictEqual(m18[0].status, "authorized");
   }
 
-  // FE2 off：不发 /feishu 请求、不派发 feishu-open；既有导航入口保留
+  // FE2 既有导航入口保留；M18 起顶栏飞书入口常驻（不再按 flag 隐藏）
   {
     const ctx = makeCtx();
     const r = loadClient("off");
     r.exports.apply(ctx);
-    assert.ok(!r.fetchCalls.some((c) => c.path.indexOf("/feishu") !== -1), "off 不发 /feishu/* 请求");
-    assert.ok(!r.dispatched.some((e) => (e && e.type) === "tidywork:feishu-open"), "off 不派发 feishu-open 事件");
     const ids = ctx.registrations.map((x) => x.meta.id || x.meta.key).filter(Boolean);
     ["tidywork-todos", "tidywork-meetings", "tidywork-notes", "tidywork-archive"].forEach((k) =>
       assert.ok(ids.includes(k), "既有导航入口保留：" + k));
-    assert.ok(!ids.some((k) => /feishu/i.test(k)), "off 不注册飞书菜单入口");
+    assert.ok(!ids.some((k) => /feishu/i.test(k)), "侧边栏不新增飞书导航项（入口在顶栏）");
   }
 
-  // FE6 静态口径
+  // FE6 静态口径：M18 解冻飞书入口，前端直接请求 /feishu 路由；仍不引 lark vendor（SDK 只在后端）
   {
-    assert.ok(!/tidywork-api\/feishu/.test(clientCode), "前端代码不直接请求 /feishu 路由（入口冻结待 R1）");
-    assert.ok(!/lark-sdk|lark\/lark/.test(clientCode), "前端不引用 lark vendor 包");
+    assert.ok(/tidywork-api\/feishu/.test(clientCode), "M18：前端登记 /feishu 路由（入口解冻）");
+    assert.ok(!/lark-sdk|lark\/lark/.test(clientCode), "前端不引用 lark vendor 包（SDK 只在后端打包）");
     assert.ok(!/tidywork-api\/scan/.test(clientCode) && !/tidywork-api\/rsvp/.test(clientCode), "未新增 scan/rsvp 请求");
     const todoAdd = indexCode.indexOf("register(TODO_ADD_TOOL)");
     const meetingAdd = indexCode.indexOf("register(MEETING_ADD_TOOL)");

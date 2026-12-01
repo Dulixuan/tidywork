@@ -37,8 +37,22 @@ const boardFile = (root, kind) => join(root, `${kind}.json`);
 async function seedBoard(root, kind, items) {
   await writeFile(boardFile(root, kind), JSON.stringify({ version: 1, items }), "utf8");
 }
+/** 4.8.55-M17：笔记拆文件后按「索引 + notes/<id>.json」合成完整笔记再断言。 */
 async function readBoard(root, kind) {
-  return JSON.parse(await readFile(boardFile(root, kind), "utf8"));
+  const store = JSON.parse(await readFile(boardFile(root, kind), "utf8"));
+  if (kind !== "notes") return store;
+  const items = [];
+  for (const entry of store.items || []) {
+    const note = Object.assign({}, entry);
+    delete note.contentHash;
+    try {
+      const body = JSON.parse(await readFile(join(root, "notes", `${entry.id}.json`), "utf8"));
+      note.content = body.content;
+      note.versions = body.versions;
+    } catch (error) {}
+    items.push(note);
+  }
+  return Object.assign({}, store, { items });
 }
 const engineFile = (root) => join(root, "todo.json");
 async function seedEngine(root, state) {

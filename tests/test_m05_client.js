@@ -226,6 +226,18 @@ function DATA() {
   return { notes, meetings, todos: [] };
 }
 
+/** 4.8.55 起 Markdown 笔记默认编辑器为 Vditor；需要 legacy 四态/工具栏的用例先一键切回「当前」。 */
+async function switchToLegacy(r) {
+  const cur = findNodeByText(r.nodes, "当前");
+  assert.ok(cur, "存在「当前」编辑器入口");
+  cur.props.onClick();
+  await flush();
+  r.react._reset();
+  const nodes = [];
+  walk(resolve(r.reg.comp(r.props)), nodes);
+  return nodes;
+}
+
 async function renderNotes(flag, dataset, confirmResult) {
   const ctx = makeCtx();
   const { exports, fetchCalls, react, localStorageMap, openedWindows } = loadClient(flag, dataset, confirmResult);
@@ -296,7 +308,8 @@ async function main() {
   // 5) 表单外壳：标题/标签/格式切换/工具栏/四态入口齐全；打开新建不触发任何写
   {
     const r = await renderNotes("off", DATA());
-    const editBtn = findNodeByText(r.nodes, "编辑");
+    const ns0 = await switchToLegacy(r);
+    const editBtn = findNodeByText(ns0, "编辑");
     assert.ok(editBtn, "存在「编辑」态入口");
     editBtn.props.onClick();
     await flush();
@@ -307,7 +320,7 @@ async function main() {
     assert.ok(ph.includes("笔记标题"), "标题输入占位保留");
     assert.ok(ph.includes("标签，用逗号分隔（最多 8 个）"), "标签输入占位保留");
     assert.ok(ph.includes("在这里输入笔记内容…支持 Markdown：# 标题、- 列表、- [ ] 待办、| 表格 |、``` 代码块 ```、![图片](url)"), "正文占位保留");
-    ["即时", "编辑", "分屏", "预览"].forEach((m) => assert.ok(r.texts.includes(m), "编辑器四态保留：" + m));
+    ["即时", "编辑", "分屏", "预览"].forEach((m) => assert.ok(texts(ns).includes(m), "编辑器四态保留：" + m));
     ["标题", "粗体", "斜体", "删除线", "引用", "列表", "待办", "行内代码", "代码块", "表格", "链接", "内链", "图片"].forEach((b) =>
       assert.ok(texts(ns).includes(b), "工具栏按钮保留：" + b));
     const writes = r.fetchCalls.filter((c) => c.method !== "GET");
@@ -317,7 +330,8 @@ async function main() {
   // 6) 创建/编辑保存往返：特殊字符与中文长文原样进保存载荷；不带 minutes_template/email_template 字段
   {
     const r = await renderNotes("off", DATA());
-    const editBtn = findNodeByText(r.nodes, "编辑");
+    const ns6 = await switchToLegacy(r);
+    const editBtn = findNodeByText(ns6, "编辑");
     editBtn.props.onClick();
     await flush();
     r.react._reset();
@@ -417,7 +431,8 @@ async function main() {
   {
     const openPicker = async (flag) => {
       const r = await renderNotes(flag, DATA());
-      findNodeByText(r.nodes, "编辑").props.onClick();
+      const nsL = await switchToLegacy(r);
+      findNodeByText(nsL, "编辑").props.onClick();
       await flush();
       r.react._reset();
       const tree = resolve(r.reg.comp(r.props));
