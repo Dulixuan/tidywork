@@ -42,6 +42,7 @@ if (-not $Python) { $Python = Get-Command py -ErrorAction SilentlyContinue }
 if (-not $Python) {
     throw "未找到 Python。请先安装 Python 3.10 或更高版本，并勾选 Add Python to PATH。"
 }
+$PythonPath = if ($Python.Path) { $Python.Path } elseif ($Python.Source) { $Python.Source } else { $Python.Definition }
 
 $ProfileDir = Join-Path $UserHome ".dsh\profiles\desktop"
 $ProfilePackage = Join-Path $ProfileDir "package.json"
@@ -78,7 +79,7 @@ foreach ($Root in $InstallRoots) {
     if ($WithASR) {
         $VenvPython = Join-Path $Root ".venv\Scripts\python.exe"
         if (-not (Test-Path -LiteralPath $VenvPython)) {
-            & $Python.Source -m venv (Join-Path $Root ".venv")
+            & $PythonPath -m venv (Join-Path $Root ".venv")
             if ($LASTEXITCODE -ne 0) { throw "创建 Python 虚拟环境失败：$Root" }
         }
         & $VenvPython -m pip install -r (Join-Path $SourceRoot "requirements-minutes.txt")
@@ -102,7 +103,7 @@ Copy-Item -LiteralPath $ProfilePackage -Destination $ProfileBackup
 $PreviousUserHome = $env:TIDYWORK_USER_HOME
 try {
     $env:TIDYWORK_USER_HOME = $UserHome
-    & $Python.Source (Join-Path $SourceRoot "engine\patch_dsh_package.py")
+    & $PythonPath (Join-Path $SourceRoot "engine\patch_dsh_package.py")
     if ($LASTEXITCODE -ne 0) { throw "登记 DSH 插件失败；原配置已备份：$ProfileBackup" }
 } finally {
     $env:TIDYWORK_USER_HOME = $PreviousUserHome
