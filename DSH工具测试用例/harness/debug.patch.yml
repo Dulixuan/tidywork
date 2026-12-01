@@ -1,0 +1,18 @@
+- id: agent-default-model
+  name: "@deepseek-ai/dsh-agent-default-model"
+  config:
+    provider: deepseek-account
+    model: deepseek-flash
+    reasoningEffort: low
+- id: deepseek-account
+  name: "@deepseek-ai/dsh-deepseek-account"
+  disabled: false
+- id: authorization
+  name: "@deepseek-ai/dsh-authorization"
+  disabled: false
+- id: credentials
+  name: "@deepseek-ai/dsh-credentials-local"
+  disabled: false
+- insert:
+  - id: tidywork-headless-debug
+    name: "./headless-debug-plugin.mjs"

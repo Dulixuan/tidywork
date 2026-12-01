@@ -1,0 +1,120 @@
+{
+  "generated_at": "2026-11-30T08:33:25",
+  "stage": "M06",
+  "source_zip": "C:\\Users\\dulixuan\\Desktop\\TidyWork-DSH桌面插件-v3.42.0.zip",
+  "source_package_version": "3.42.0",
+  "vendor_root": "lib/vendor/vditor",
+  "serving_route": "/tidywork-api/vendor/vditor/*",
+  "network": "本地静态资源，运行不依赖公网 CDN",
+  "included_count": 13,
+  "included_bytes": 5215624,
+  "assets": [
+    {
+      "rel": "dist/index.min.js",
+      "size": 296892,
+      "sha256": "aac93a3647a200b324dbb40734c173893205fe2ed7330336dd376582d33a04cd",
+      "source_zip": "TidyWork-DSH桌面插件-v3.42.0.zip",
+      "source_entry": "TidyWork-DSHµíîΘ¥óµÅÆΣ╗╢-v3.42.0/plugin/lib/vendor/vditor/dist/index.min.js"
+    },
+    {
+      "rel": "dist/index.css",
+      "size": 48033,
+      "sha256": "c6e693e24d3c0b472b435d48d9baff62bee62d13f5265723265256e73f310dba",
+      "source_zip": "TidyWork-DSH桌面插件-v3.42.0.zip",
+      "source_entry": "TidyWork-DSHµíîΘ¥óµÅÆΣ╗╢-v3.42.0/plugin/lib/vendor/vditor/dist/index.css"
+    },
+    {
+      "rel": "dist/js/lute/lute.min.js",
+      "size": 3743299,
+      "sha256": "53b61b051a3dfd9ee5a5010c873233679e139d8e62c49da08b4c2f2c195587cb",
+      "source_zip": "TidyWork-DSH桌面插件-v3.42.0.zip",
+      "source_entry": "TidyWork-DSHµíîΘ¥óµÅÆΣ╗╢-v3.42.0/plugin/lib/vendor/vditor/dist/js/lute/lute.min.js"
+    },
+    {
+      "rel": "dist/js/icons/ant.js",
+      "size": 42983,
+      "sha256": "a91e14e09dcd7b99f49b7b8dcc6301fed6774d62547fcf4e971757aa3a802c33",
+      "source_zip": "TidyWork-DSH桌面插件-v3.42.0.zip",
+      "source_entry": "TidyWork-DSHµíîΘ¥óµÅÆΣ╗╢-v3.42.0/plugin/lib/vendor/vditor/dist/js/icons/ant.js"
+    },
+    {
+      "rel": "dist/js/i18n/zh_CN.js",
+      "size": 2564,
+      "sha256": "6a0c07e6c40f934715b0bebcea20bdbbf20c34ba70ab9ea8d22336a1c47ab09c",
+      "source_zip": "TidyWork-DSH桌面插件-v3.42.0.zip",
+      "source_entry": "TidyWork-DSHµíîΘ¥óµÅÆΣ╗╢-v3.42.0/plugin/lib/vendor/vditor/dist/js/i18n/zh_CN.js"
+    },
+    {
+      "rel": "dist/js/highlight.js/highlight.min.js",
+      "size": 1049508,
+      "sha256": "3555e3c33b8a64ec89c94de41a3faeeee45c31e9ed904003f6ebd75419bc08d0",
+      "source_zip": "TidyWork-DSH桌面插件-v3.42.0.zip",
+      "source_entry": "TidyWork-DSHµíîΘ¥óµÅÆΣ╗╢-v3.42.0/plugin/lib/vendor/vditor/dist/js/highlight.js/highlight.min.js"
+    },
+    {
+      "rel": "dist/js/highlight.js/third-languages.js",
+      "size": 21007,
+      "sha256": "3bf29ef22f3ce4c4cd0047fa6f49acca9d1283d6766780e9c222bd68748bdefb",
+      "source_zip": "TidyWork-DSH桌面插件-v3.42.0.zip",
+      "source_entry": "TidyWork-DSHµíîΘ¥óµÅÆΣ╗╢-v3.42.0/plugin/lib/vendor/vditor/dist/js/highlight.js/third-languages.js"
+    },
+    {
+      "rel": "dist/js/highlight.js/styles/github.min.css",
+      "size": 1310,
+      "sha256": "5f5db2458549f8b86de973acd7d5d7b26ff5413c07f26aa3f42b054b943c3448",
+      "source_zip": "TidyWork-DSH桌面插件-v3.42.0.zip",
+      "source_entry": "TidyWork-DSHµíîΘ¥óµÅÆΣ╗╢-v3.42.0/plugin/lib/vendor/vditor/dist/js/highlight.js/styles/github.min.css"
+    },
+    {
+      "rel": "dist/js/highlight.js/styles/atom-one-dark.min.css",
+      "size": 857,
+      "sha256": "eac0d35b1c2cc5a45e1a13244be21ca4f8014a92f8b7fb6d58603a900e8db7d5",
+      "source_zip": "TidyWork-DSH桌面插件-v3.42.0.zip",
+      "source_entry": "TidyWork-DSHµíîΘ¥óµÅÆΣ╗╢-v3.42.0/plugin/lib/vendor/vditor/dist/js/highlight.js/styles/atom-one-dark.min.css"
+    },
+    {
+      "rel": "dist/css/content-theme/light.css",
+      "size": 2755,
+      "sha256": "9848c5a4d637f1803859b18ece4aa9df17d03a706f3d6416ba729c357d4ee360",
+      "source_zip": "TidyWork-DSH桌面插件-v3.42.0.zip",
+      "source_entry": "TidyWork-DSHµíîΘ¥óµÅÆΣ╗╢-v3.42.0/plugin/lib/vendor/vditor/dist/css/content-theme/light.css"
+    },
+    {
+      "rel": "dist/css/content-theme/dark.css",
+      "size": 3028,
+      "sha256": "79529741d2e94b6dd3dd72bc660f91497127188c8d2aa5bffd28fdbb60b9c7c9",
+      "source_zip": "TidyWork-DSH桌面插件-v3.42.0.zip",
+      "source_entry": "TidyWork-DSHµíîΘ¥óµÅÆΣ╗╢-v3.42.0/plugin/lib/vendor/vditor/dist/css/content-theme/dark.css"
+    },
+    {
+      "rel": "dist/images/img-loading.svg",
+      "size": 1338,
+      "sha256": "1212c6882e5627b34de7a229e1c8a12332841742026e9adbd97f71783bd3677f",
+      "source_zip": "TidyWork-DSH桌面插件-v3.42.0.zip",
+      "source_entry": "TidyWork-DSHµíîΘ¥óµÅÆΣ╗╢-v3.42.0/plugin/lib/vendor/vditor/dist/images/img-loading.svg"
+    },
+    {
+      "rel": "dist/images/logo.png",
+      "size": 2050,
+      "sha256": "d2163f08c25591736f0357fd90fba62a2c5e25af30a4f47de367b3fcd66b1f9d",
+      "source_zip": "TidyWork-DSH桌面插件-v3.42.0.zip",
+      "source_entry": "TidyWork-DSHµíîΘ¥óµÅÆΣ╗╢-v3.42.0/plugin/lib/vendor/vditor/dist/images/logo.png"
+    }
+  ],
+  "excluded_groups": [
+    "dist/js/katex/**（公式块渲染；本期笔记范围不引入数学公式，缺失时公式块按源码展示）",
+    "dist/js/katex/fonts/**（随 katex 排除）",
+    "dist/images/emoji/**（自定义表情图库；表情字符仍按普通文本渲染）",
+    "dist/js/icons/material.js（未选用 material 图标集）",
+    "dist/js/i18n/*.js 除 zh_CN.js 外的 11 个语言包",
+    "dist/js/highlight.js/styles/** 除 github / atom-one-dark 外的全部主题与 base16 目录",
+    "echarts / abcjs / smiles-drawer（图表/乐谱/化学式，3.42 包内未随附，本期不引入）"
+  ],
+  "license_notes": {
+    "Vditor": "上游 Vditor（MIT）；3.42.0 包内未随附独立 LICENSE 文件，版本号未在包内声明；本插件只原样复制静态资源，不修改其逻辑",
+    "Lute": "上游 Lute（MIT），随 Vditor 包分发",
+    "highlight.js": "上游 highlight.js（BSD-3-Clause），包内标注版本 11.7.0",
+    "third-languages.js": "highlight.js 第三语言补充，包内标注版本 1.0.1"
+  },
+  "missing": []
+}

@@ -1,0 +1,1727 @@
+{
+  "schema_version": "1.0",
+  "suite_id": "tidywork-meeting-minutes-offline",
+  "suite_version": "0.1.0",
+  "source_contract": "meeting-minutes-contract.md",
+  "target_model": "deepseek-flash",
+  "reasoning_effort": "high",
+  "status_legend": {
+    "passed": "生产代码已落地且断言通过",
+    "failed": "生产代码已落地但断言不通过（真实缺陷，不得放宽断言）",
+    "pending-integration": "探测到生产路由/工具/引擎/客户端尚未落地，保留预期断言待联调",
+    "skipped": "环境不具备（如缺 Node/Python）"
+  },
+  "cases": [
+    {
+      "id": "MM-ELIG-001",
+      "title": "已结束且本人确认参加 → eligible=true",
+      "group": "eligibility",
+      "priority": "P0",
+      "probe": {
+        "kind": "route",
+        "marker": "meeting-minutes"
+      },
+      "precondition": {
+        "meeting": "mt-ended-attended"
+      },
+      "expect": {
+        "status": 200,
+        "data_subset": {
+          "eligible": true
+        }
+      },
+      "tags": [
+        "state",
+        "attend",
+        "ended"
+      ]
+    },
+    {
+      "id": "MM-ELIG-002",
+      "title": "accepted 兼容口径同样判定可参加",
+      "group": "eligibility",
+      "priority": "P0",
+      "probe": {
+        "kind": "route",
+        "marker": "meeting-minutes"
+      },
+      "precondition": {
+        "meeting": "mt-ended-accepted"
+      },
+      "expect": {
+        "status": 200,
+        "data_subset": {
+          "eligible": true
+        }
+      },
+      "tags": [
+        "state",
+        "attend",
+        "accepted"
+      ]
+    },
+    {
+      "id": "MM-ELIG-003",
+      "title": "未开始会议 → eligible=false，state=未开始",
+      "group": "eligibility",
+      "priority": "P0",
+      "probe": {
+        "kind": "route",
+        "marker": "meeting-minutes"
+      },
+      "precondition": {
+        "meeting": "mt-upcoming"
+      },
+      "expect": {
+        "status": 200,
+        "data_subset": {
+          "eligible": false
+        }
+      },
+      "tags": [
+        "state",
+        "upcoming"
+      ]
+    },
+    {
+      "id": "MM-ELIG-004",
+      "title": "进行中会议 → eligible=false，state=进行中",
+      "group": "eligibility",
+      "priority": "P0",
+      "probe": {
+        "kind": "route",
+        "marker": "meeting-minutes"
+      },
+      "precondition": {
+        "meeting": "mt-ongoing"
+      },
+      "expect": {
+        "status": 200,
+        "data_subset": {
+          "eligible": false
+        }
+      },
+      "tags": [
+        "state",
+        "ongoing"
+      ]
+    },
+    {
+      "id": "MM-ELIG-005",
+      "title": "已结束但 declined → eligible=false",
+      "group": "eligibility",
+      "priority": "P0",
+      "probe": {
+        "kind": "route",
+        "marker": "meeting-minutes"
+      },
+      "precondition": {
+        "meeting": "mt-ended-declined"
+      },
+      "expect": {
+        "status": 200,
+        "data_subset": {
+          "eligible": false
+        }
+      },
+      "tags": [
+        "state",
+        "declined"
+      ]
+    },
+    {
+      "id": "MM-ELIG-006",
+      "title": "已结束但未参加 → eligible=false",
+      "group": "eligibility",
+      "priority": "P0",
+      "probe": {
+        "kind": "route",
+        "marker": "meeting-minutes"
+      },
+      "precondition": {
+        "meeting": "mt-ended-not-attend"
+      },
+      "expect": {
+        "status": 200,
+        "data_subset": {
+          "eligible": false
+        }
+      },
+      "tags": [
+        "state",
+        "not-attend"
+      ]
+    },
+    {
+      "id": "MM-ELIG-007",
+      "title": "不存在的会议条目 → 404",
+      "group": "eligibility",
+      "priority": "P1",
+      "probe": {
+        "kind": "route",
+        "marker": "meeting-minutes"
+      },
+      "precondition": {
+        "meeting": "mt-missing"
+      },
+      "expect": {
+        "status": 404
+      },
+      "tags": [
+        "404"
+      ]
+    },
+    {
+      "id": "MM-ELIG-008",
+      "title": "资格以后端存储为准，前端传参不能覆盖 eligible",
+      "group": "eligibility",
+      "priority": "P0",
+      "probe": {
+        "kind": "route",
+        "marker": "meeting-minutes"
+      },
+      "precondition": {
+        "meeting": "mt-ended-declined",
+        "spoof": {
+          "eligible": true,
+          "attend": true
+        }
+      },
+      "expect": {
+        "status": 200,
+        "data_subset": {
+          "eligible": false
+        }
+      },
+      "tags": [
+        "security",
+        "server-authority"
+      ]
+    },
+    {
+      "id": "MM-ELIG-009",
+      "title": "入口返回结构：meeting_id/eligible/state/transcript/recommendation/documents 及文档项字段",
+      "group": "eligibility",
+      "priority": "P0",
+      "probe": {
+        "kind": "route",
+        "marker": "meeting-minutes"
+      },
+      "precondition": {
+        "meeting": "mt-ended-attended"
+      },
+      "expect": {
+        "status": 200,
+        "data_keys": [
+          "meeting_id",
+          "eligible",
+          "state",
+          "transcript",
+          "recommendation",
+          "documents"
+        ],
+        "document_item_keys": [
+          "id",
+          "filename",
+          "template_type",
+          "created_at",
+          "download_url"
+        ]
+      },
+      "tags": [
+        "response-shape"
+      ]
+    },
+    {
+      "id": "MM-UPL-001",
+      "title": "txt 文字稿：UTF-8 解码，state=transcript_ready，不分类不生成文档",
+      "group": "upload",
+      "priority": "P0",
+      "probe": {
+        "kind": "route",
+        "marker": "meeting-minutes"
+      },
+      "precondition": {
+        "meeting": "mt-ended-attended",
+        "file": "week.txt"
+      },
+      "expect": {
+        "status": 200,
+        "data_subset": {
+          "state": "transcript_ready"
+        },
+        "no_documents": true
+      },
+      "tags": [
+        "upload",
+        "text",
+        "txt"
+      ]
+    },
+    {
+      "id": "MM-UPL-002",
+      "title": "md 文字稿走同一文字稿分支",
+      "group": "upload",
+      "priority": "P1",
+      "probe": {
+        "kind": "route",
+        "marker": "meeting-minutes"
+      },
+      "precondition": {
+        "meeting": "mt-ended-attended",
+        "file": "discussion.md"
+      },
+      "expect": {
+        "status": 200,
+        "data_subset": {
+          "state": "transcript_ready"
+        },
+        "no_documents": true
+      },
+      "tags": [
+        "upload",
+        "text",
+        "md"
+      ]
+    },
+    {
+      "id": "MM-UPL-003",
+      "title": "text 文字稿走同一文字稿分支",
+      "group": "upload",
+      "priority": "P1",
+      "probe": {
+        "kind": "route",
+        "marker": "meeting-minutes"
+      },
+      "precondition": {
+        "meeting": "mt-ended-attended",
+        "file": "generic.text"
+      },
+      "expect": {
+        "status": 200,
+        "data_subset": {
+          "state": "transcript_ready"
+        },
+        "no_documents": true
+      },
+      "tags": [
+        "upload",
+        "text",
+        "text-ext"
+      ]
+    },
+    {
+      "id": "MM-UPL-004",
+      "title": "mp3 走转写替身，成功返回 transcript_ready/transcript/segments",
+      "group": "upload",
+      "priority": "P0",
+      "probe": {
+        "kind": "route",
+        "marker": "meeting-minutes"
+      },
+      "precondition": {
+        "meeting": "mt-ended-attended",
+        "file": "sample.mp3"
+      },
+      "expect": {
+        "status": 200,
+        "data_subset": {
+          "state": "transcript_ready"
+        },
+        "segments_present": true
+      },
+      "tags": [
+        "upload",
+        "audio",
+        "transcribe"
+      ]
+    },
+    {
+      "id": "MM-UPL-005",
+      "title": "无说话人信息时 segments.speaker=null，禁止伪造说话人",
+      "group": "upload",
+      "priority": "P1",
+      "probe": {
+        "kind": "route",
+        "marker": "meeting-minutes"
+      },
+      "precondition": {
+        "meeting": "mt-ended-attended",
+        "file": "nospeaker.m4a"
+      },
+      "expect": {
+        "status": 200,
+        "speaker_all_null": true
+      },
+      "tags": [
+        "upload",
+        "audio",
+        "speaker-null"
+      ]
+    },
+    {
+      "id": "MM-UPL-006",
+      "title": "转写失败返回明确错误与配置方法，不产生文档",
+      "group": "upload",
+      "priority": "P0",
+      "probe": {
+        "kind": "route",
+        "marker": "transcribe-tasks"
+      },
+      "precondition": {
+        "meeting": "mt-ended-attended",
+        "file": "fail-audio.mp3"
+      },
+      "expect": {
+        "task_status": "error",
+        "config_hint_present": true,
+        "no_documents": true
+      },
+      "tags": [
+        "upload",
+        "transcribe-failure"
+      ]
+    },
+    {
+      "id": "MM-UPL-007",
+      "title": "不支持的扩展名 → 400 可操作错误",
+      "group": "upload",
+      "priority": "P1",
+      "probe": {
+        "kind": "route",
+        "marker": "meeting-minutes"
+      },
+      "precondition": {
+        "meeting": "mt-ended-attended",
+        "file": "bad.xyz"
+      },
+      "expect": {
+        "status": 400
+      },
+      "tags": [
+        "upload",
+        "unsupported-ext"
+      ]
+    },
+    {
+      "id": "MM-UPL-008",
+      "title": "空文件/非法 base64 → 400",
+      "group": "upload",
+      "priority": "P1",
+      "probe": {
+        "kind": "route",
+        "marker": "meeting-minutes"
+      },
+      "precondition": {
+        "meeting": "mt-ended-attended",
+        "file": "week.txt",
+        "corrupt_base64": true
+      },
+      "expect": {
+        "status": 400
+      },
+      "tags": [
+        "upload",
+        "bad-base64"
+      ]
+    },
+    {
+      "id": "MM-UPL-009",
+      "title": "上传响应不自动返回生成文档",
+      "group": "upload",
+      "priority": "P0",
+      "probe": {
+        "kind": "route",
+        "marker": "meeting-minutes"
+      },
+      "precondition": {
+        "meeting": "mt-ended-attended",
+        "file": "week.txt"
+      },
+      "expect": {
+        "no_documents": true
+      },
+      "tags": [
+        "upload",
+        "no-auto-generate"
+      ]
+    },
+    {
+      "id": "MM-CONF-001",
+      "title": "确认稿保存后 state=type_ready，返回 transcript/recommendation/types，不生成 Word",
+      "group": "confirm",
+      "priority": "P0",
+      "probe": {
+        "kind": "route",
+        "marker": "meeting-minutes"
+      },
+      "precondition": {
+        "meeting": "mt-ended-attended",
+        "transcript": "week.txt"
+      },
+      "expect": {
+        "status": 200,
+        "data_subset": {
+          "state": "type_ready"
+        },
+        "data_keys": [
+          "state",
+          "transcript",
+          "recommendation",
+          "types"
+        ],
+        "no_documents": true
+      },
+      "tags": [
+        "confirm",
+        "type-ready"
+      ]
+    },
+    {
+      "id": "MM-CONF-002",
+      "title": "空确认稿 → 400",
+      "group": "confirm",
+      "priority": "P1",
+      "probe": {
+        "kind": "route",
+        "marker": "meeting-minutes"
+      },
+      "precondition": {
+        "meeting": "mt-ended-attended",
+        "transcript": ""
+      },
+      "expect": {
+        "status": 400
+      },
+      "tags": [
+        "confirm",
+        "empty"
+      ]
+    },
+    {
+      "id": "MM-CONF-003",
+      "title": "未参加会议提交确认稿被资格校验拒绝",
+      "group": "confirm",
+      "priority": "P0",
+      "probe": {
+        "kind": "route",
+        "marker": "meeting-minutes"
+      },
+      "precondition": {
+        "meeting": "mt-ended-declined",
+        "transcript": "week.txt"
+      },
+      "expect": {
+        "status_not": 200
+      },
+      "tags": [
+        "confirm",
+        "eligibility"
+      ]
+    },
+    {
+      "id": "MM-CLS-001",
+      "title": "业务场景/用户故事/流程梳理 → DISC 需求讨论会",
+      "group": "classification",
+      "priority": "P0",
+      "probe": {
+        "kind": "route",
+        "marker": "meeting-minutes"
+      },
+      "precondition": {
+        "transcript": "discussion.md",
+        "meeting": "mt-cls-discussion"
+      },
+      "expect": {
+        "recommendation_subset": {
+          "type": "DISC",
+          "type_name": "需求讨论会"
+        }
+      },
+      "tags": [
+        "classify",
+        "DISC"
+      ]
+    },
+    {
+      "id": "MM-CLS-002",
+      "title": "PRD/验收标准/需求确认 → REQ 需求评审会",
+      "group": "classification",
+      "priority": "P0",
+      "probe": {
+        "kind": "route",
+        "marker": "meeting-minutes"
+      },
+      "precondition": {
+        "transcript": "review-req.txt",
+        "meeting": "mt-cls-req"
+      },
+      "expect": {
+        "recommendation_subset": {
+          "type": "REQ",
+          "type_name": "需求评审会"
+        }
+      },
+      "tags": [
+        "classify",
+        "REQ"
+      ]
+    },
+    {
+      "id": "MM-CLS-003",
+      "title": "架构/数据库/接口/部署/安全 → ARCH 架构评审会",
+      "group": "classification",
+      "priority": "P0",
+      "probe": {
+        "kind": "route",
+        "marker": "meeting-minutes"
+      },
+      "precondition": {
+        "transcript": "review-arch.txt",
+        "meeting": "mt-cls-arch"
+      },
+      "expect": {
+        "recommendation_subset": {
+          "type": "ARCH",
+          "type_name": "架构评审会"
+        }
+      },
+      "tags": [
+        "classify",
+        "ARCH"
+      ]
+    },
+    {
+      "id": "MM-CLS-004",
+      "title": "进度/里程碑/风险/下周计划（旧周会关键词兼容）→ WEEK 项目例会",
+      "group": "classification",
+      "priority": "P0",
+      "probe": {
+        "kind": "route",
+        "marker": "meeting-minutes"
+      },
+      "precondition": {
+        "transcript": "week.txt",
+        "meeting": "mt-cls-week"
+      },
+      "expect": {
+        "recommendation_subset": {
+          "type": "WEEK",
+          "type_name": "项目例会"
+        }
+      },
+      "tags": [
+        "classify",
+        "WEEK"
+      ]
+    },
+    {
+      "id": "MM-CLS-005",
+      "title": "技术选型/实现方案/POC → TECH 技术方案讨论",
+      "group": "classification",
+      "priority": "P0",
+      "probe": {
+        "kind": "route",
+        "marker": "meeting-minutes"
+      },
+      "precondition": {
+        "transcript": "tech.txt",
+        "meeting": "mt-cls-tech"
+      },
+      "expect": {
+        "recommendation_subset": {
+          "type": "TECH",
+          "type_name": "技术方案讨论"
+        }
+      },
+      "tags": [
+        "classify",
+        "TECH"
+      ]
+    },
+    {
+      "id": "MM-CLS-006",
+      "title": "向上汇报/精简/进展汇报 → RPT 汇报版",
+      "group": "classification",
+      "priority": "P0",
+      "probe": {
+        "kind": "route",
+        "marker": "meeting-minutes"
+      },
+      "precondition": {
+        "transcript": "report.txt",
+        "meeting": "mt-cls-report"
+      },
+      "expect": {
+        "recommendation_subset": {
+          "type": "RPT",
+          "type_name": "汇报版"
+        }
+      },
+      "tags": [
+        "classify",
+        "RPT"
+      ]
+    },
+    {
+      "id": "MM-CLS-007",
+      "title": "无法识别 → 兜底 MTG，confidence=low 并明确提示",
+      "group": "classification",
+      "priority": "P0",
+      "probe": {
+        "kind": "route",
+        "marker": "meeting-minutes"
+      },
+      "precondition": {
+        "transcript": "generic.text",
+        "meeting": "mt-cls-generic"
+      },
+      "expect": {
+        "recommendation_subset": {
+          "type": "MTG",
+          "confidence": "low"
+        }
+      },
+      "tags": [
+        "classify",
+        "fallback",
+        "low-confidence"
+      ]
+    },
+    {
+      "id": "MM-CLS-008",
+      "title": "主题与正文明显冲突 → conflict=true 且给出 conflict_message",
+      "group": "classification",
+      "priority": "P0",
+      "probe": {
+        "kind": "route",
+        "marker": "meeting-minutes"
+      },
+      "precondition": {
+        "transcript": "conflict.txt",
+        "meeting": "mt-cls-conflict"
+      },
+      "expect": {
+        "recommendation_subset": {
+          "conflict": true
+        },
+        "conflict_message_present": true
+      },
+      "tags": [
+        "classify",
+        "conflict"
+      ]
+    },
+    {
+      "id": "MM-CLS-009",
+      "title": "recommendation 字段结构：type/type_name/confidence/reasons/conflict/conflict_message/template_title",
+      "group": "classification",
+      "priority": "P0",
+      "probe": {
+        "kind": "route",
+        "marker": "meeting-minutes"
+      },
+      "precondition": {
+        "transcript": "week.txt",
+        "meeting": "mt-cls-week"
+      },
+      "expect": {
+        "recommendation_keys": [
+          "type",
+          "type_name",
+          "confidence",
+          "reasons",
+          "conflict",
+          "conflict_message",
+          "template_title"
+        ]
+      },
+      "tags": [
+        "classify",
+        "response-shape"
+      ]
+    },
+    {
+      "id": "MM-CLS-010",
+      "title": "人工传入 template_type 优先于推荐类型",
+      "group": "classification",
+      "priority": "P0",
+      "probe": {
+        "kind": "route",
+        "marker": "meeting-minutes"
+      },
+      "precondition": {
+        "transcript": "week.txt",
+        "manual_type": "REQ",
+        "meeting": "mt-cls-week"
+      },
+      "expect": {
+        "manual_override_wins": true
+      },
+      "tags": [
+        "classify",
+        "manual-override"
+      ]
+    },
+    {
+      "id": "MM-TPL-001",
+      "title": "七类模板按精确标签导航并按精确标题读取完整 Markdown 正文",
+      "group": "templates",
+      "priority": "P0",
+      "probe": {
+        "kind": "route",
+        "marker": "meeting-minutes"
+      },
+      "precondition": {
+        "fixture": "notes-templates"
+      },
+      "expect": {
+        "seven_templates": true,
+        "full_body_read": true
+      },
+      "tags": [
+        "template",
+        "tag",
+        "exact-title"
+      ]
+    },
+    {
+      "id": "MM-TPL-002",
+      "title": "标题冲突时保持七类一一对应，返回值暴露实际标题",
+      "group": "templates",
+      "priority": "P1",
+      "probe": {
+        "kind": "route",
+        "marker": "meeting-minutes"
+      },
+      "precondition": {
+        "fixture": "notes-templates"
+      },
+      "expect": {
+        "actual_title_exposed": true
+      },
+      "tags": [
+        "template",
+        "title"
+      ]
+    },
+    {
+      "id": "MM-TPL-003",
+      "title": "缺模板时明确错误或兜底，不静默串用其他模板",
+      "group": "templates",
+      "priority": "P0",
+      "probe": {
+        "kind": "route",
+        "marker": "meeting-minutes"
+      },
+      "precondition": {
+        "fixture": "notes-missing-template"
+      },
+      "expect": {
+        "missing_template_handled": true
+      },
+      "tags": [
+        "template",
+        "missing"
+      ]
+    },
+    {
+      "id": "MM-TPL-004",
+      "title": "历史文档快照不被后续模板修改",
+      "group": "templates",
+      "priority": "P1",
+      "probe": {
+        "kind": "route",
+        "marker": "meeting-minutes"
+      },
+      "precondition": {
+        "meeting": "mt-ended-attended"
+      },
+      "expect": {
+        "document_snapshot_stable": true
+      },
+      "tags": [
+        "template",
+        "snapshot"
+      ]
+    },
+    {
+      "id": "MM-GEN-001",
+      "title": "confirmed=true 且 minutes 完整：校验通过、渲染 docx、持久关联会议",
+      "group": "generation",
+      "priority": "P0",
+      "probe": {
+        "kind": "engine"
+      },
+      "precondition": {
+        "meeting": "mt-ended-attended",
+        "payload": "week-complete.json",
+        "template_type": "WEEK"
+      },
+      "expect": {
+        "status": 200,
+        "data_subset": {
+          "state": "generated"
+        },
+        "document_persisted": true
+      },
+      "tags": [
+        "generate",
+        "happy-path"
+      ]
+    },
+    {
+      "id": "MM-GEN-002",
+      "title": "confirmed 非 true → 不生成，返回确认门槛错误",
+      "group": "generation",
+      "priority": "P0",
+      "probe": {
+        "kind": "engine"
+      },
+      "precondition": {
+        "meeting": "mt-ended-attended",
+        "payload": "week-complete.json",
+        "confirmed": false
+      },
+      "expect": {
+        "status_not": 200,
+        "no_document": true
+      },
+      "tags": [
+        "generate",
+        "confirmation-gate"
+      ]
+    },
+    {
+      "id": "MM-GEN-003",
+      "title": "minutes 缺失 → 不生成；返回所选模板全文与统一 JSON 要求",
+      "group": "generation",
+      "priority": "P0",
+      "probe": {
+        "kind": "engine"
+      },
+      "precondition": {
+        "meeting": "mt-ended-attended",
+        "minutes": null,
+        "template_type": "WEEK"
+      },
+      "expect": {
+        "no_document": true,
+        "template_text_returned": true,
+        "schema_requirement_returned": true
+      },
+      "tags": [
+        "generate",
+        "minutes-missing"
+      ]
+    },
+    {
+      "id": "MM-GEN-004",
+      "title": "minutes 缺必填字段 → Python 校验拒绝，不产出 docx",
+      "group": "generation",
+      "priority": "P0",
+      "probe": {
+        "kind": "engine"
+      },
+      "precondition": {
+        "meeting": "mt-ended-attended",
+        "payload": "missing-fields.json",
+        "template_type": "WEEK"
+      },
+      "expect": {
+        "status_not": 200,
+        "validation_errors_present": true,
+        "no_document": true
+      },
+      "tags": [
+        "generate",
+        "validation",
+        "missing-fields"
+      ]
+    },
+    {
+      "id": "MM-GEN-005",
+      "title": "minutes 类型/枚举/格式非法 → 校验拒绝",
+      "group": "generation",
+      "priority": "P0",
+      "probe": {
+        "kind": "engine"
+      },
+      "precondition": {
+        "meeting": "mt-ended-attended",
+        "payload": "bad-types.json",
+        "template_type": "WEEK"
+      },
+      "expect": {
+        "status_not": 200,
+        "validation_errors_present": true,
+        "no_document": true
+      },
+      "tags": [
+        "generate",
+        "validation",
+        "bad-types"
+      ]
+    },
+    {
+      "id": "MM-GEN-006",
+      "title": "模型未按统一 JSON 输出 → 拒绝，不得以固定纪要冒充模型结果",
+      "group": "generation",
+      "priority": "P0",
+      "probe": {
+        "kind": "engine"
+      },
+      "precondition": {
+        "meeting": "mt-ended-attended",
+        "model_mode": "nonjson",
+        "template_type": "WEEK"
+      },
+      "expect": {
+        "status_not": 200,
+        "no_document": true
+      },
+      "tags": [
+        "generate",
+        "model-nonjson"
+      ]
+    },
+    {
+      "id": "MM-GEN-007",
+      "title": "生产模型固定 deepseek-flash 且高思考档；离线替身路径在报告中区分标注",
+      "group": "generation",
+      "priority": "P1",
+      "probe": {
+        "kind": "engine"
+      },
+      "precondition": {},
+      "expect": {
+        "model": "deepseek-flash",
+        "reasoning_effort": "high",
+        "offline_stub_flagged": true
+      },
+      "tags": [
+        "model",
+        "config"
+      ]
+    },
+    {
+      "id": "MM-DOC-001",
+      "title": "DISC docx：ZIP/XML 可打开，章节与内容完整",
+      "group": "docx",
+      "priority": "P0",
+      "probe": {
+        "kind": "engine"
+      },
+      "precondition": {
+        "payload": "disc-complete.json",
+        "code": "DISC"
+      },
+      "expect": {
+        "docx_ok": true,
+        "code": "DISC"
+      },
+      "tags": [
+        "docx",
+        "DISC"
+      ]
+    },
+    {
+      "id": "MM-DOC-002",
+      "title": "REQ docx：ZIP/XML 可打开，章节与内容完整",
+      "group": "docx",
+      "priority": "P0",
+      "probe": {
+        "kind": "engine"
+      },
+      "precondition": {
+        "payload": "req-complete.json",
+        "code": "REQ"
+      },
+      "expect": {
+        "docx_ok": true,
+        "code": "REQ"
+      },
+      "tags": [
+        "docx",
+        "REQ"
+      ]
+    },
+    {
+      "id": "MM-DOC-003",
+      "title": "ARCH docx：ZIP/XML 可打开，章节与内容完整",
+      "group": "docx",
+      "priority": "P0",
+      "probe": {
+        "kind": "engine"
+      },
+      "precondition": {
+        "payload": "arch-complete.json",
+        "code": "ARCH"
+      },
+      "expect": {
+        "docx_ok": true,
+        "code": "ARCH"
+      },
+      "tags": [
+        "docx",
+        "ARCH"
+      ]
+    },
+    {
+      "id": "MM-DOC-004",
+      "title": "WEEK docx：ZIP/XML 可打开，章节与内容完整",
+      "group": "docx",
+      "priority": "P0",
+      "probe": {
+        "kind": "engine"
+      },
+      "precondition": {
+        "payload": "week-complete.json",
+        "code": "WEEK"
+      },
+      "expect": {
+        "docx_ok": true,
+        "code": "WEEK"
+      },
+      "tags": [
+        "docx",
+        "WEEK"
+      ]
+    },
+    {
+      "id": "MM-DOC-005",
+      "title": "TECH docx：ZIP/XML 可打开，章节与内容完整",
+      "group": "docx",
+      "priority": "P0",
+      "probe": {
+        "kind": "engine"
+      },
+      "precondition": {
+        "payload": "tech-complete.json",
+        "code": "TECH"
+      },
+      "expect": {
+        "docx_ok": true,
+        "code": "TECH"
+      },
+      "tags": [
+        "docx",
+        "TECH"
+      ]
+    },
+    {
+      "id": "MM-DOC-006",
+      "title": "RPT docx：ZIP/XML 可打开，章节与内容完整",
+      "group": "docx",
+      "priority": "P0",
+      "probe": {
+        "kind": "engine"
+      },
+      "precondition": {
+        "payload": "rpt-complete.json",
+        "code": "RPT"
+      },
+      "expect": {
+        "docx_ok": true,
+        "code": "RPT"
+      },
+      "tags": [
+        "docx",
+        "RPT"
+      ]
+    },
+    {
+      "id": "MM-DOC-007",
+      "title": "MTG docx：ZIP/XML 可打开，章节与内容完整",
+      "group": "docx",
+      "priority": "P0",
+      "probe": {
+        "kind": "engine"
+      },
+      "precondition": {
+        "payload": "mtg-complete.json",
+        "code": "MTG"
+      },
+      "expect": {
+        "docx_ok": true,
+        "code": "MTG"
+      },
+      "tags": [
+        "docx",
+        "MTG"
+      ]
+    },
+    {
+      "id": "MM-DOC-008",
+      "title": "Word 与统一中间态同源：决策/待办/风险/议题条目不省略",
+      "group": "docx",
+      "priority": "P1",
+      "probe": {
+        "kind": "engine"
+      },
+      "precondition": {
+        "payload": "week-complete.json"
+      },
+      "expect": {
+        "payload_consistency": true
+      },
+      "tags": [
+        "docx",
+        "consistency"
+      ]
+    },
+    {
+      "id": "MM-PERS-001",
+      "title": "会议条目持久保存 documents 关联，重载 GET 可见",
+      "group": "persistence",
+      "priority": "P0",
+      "probe": {
+        "kind": "route",
+        "marker": "meeting-minutes"
+      },
+      "precondition": {
+        "meeting": "mt-ended-attended"
+      },
+      "expect": {
+        "documents_persisted": true
+      },
+      "tags": [
+        "persistence",
+        "documents"
+      ]
+    },
+    {
+      "id": "MM-DL-001",
+      "title": "下载返回真实 docx MIME 与安全 Content-Disposition",
+      "group": "download",
+      "priority": "P0",
+      "probe": {
+        "kind": "route",
+        "marker": "meeting-minutes"
+      },
+      "precondition": {
+        "meeting": "mt-ended-attended"
+      },
+      "expect": {
+        "content_type_docx": true,
+        "content_disposition_safe": true
+      },
+      "tags": [
+        "download",
+        "mime",
+        "headers"
+      ]
+    },
+    {
+      "id": "MM-DL-002",
+      "title": "路径穿越（../）被拒绝，只能读本会议数据目录已登记 docx",
+      "group": "download",
+      "priority": "P0",
+      "probe": {
+        "kind": "route",
+        "marker": "meeting-minutes"
+      },
+      "precondition": {
+        "meeting": "mt-ended-attended",
+        "traversal": "../notes.json"
+      },
+      "expect": {
+        "status_not": 200
+      },
+      "tags": [
+        "download",
+        "path-traversal",
+        "security"
+      ]
+    },
+    {
+      "id": "MM-DL-003",
+      "title": "未登记的 document_id → 404",
+      "group": "download",
+      "priority": "P1",
+      "probe": {
+        "kind": "route",
+        "marker": "meeting-minutes"
+      },
+      "precondition": {
+        "document_id": "doc-not-registered"
+      },
+      "expect": {
+        "status": 404
+      },
+      "tags": [
+        "download",
+        "404"
+      ]
+    },
+    {
+      "id": "MM-IDM-001",
+      "title": "相同 idempotency_key 重复请求返回同一文档，不重复生成",
+      "group": "idempotency",
+      "priority": "P0",
+      "probe": {
+        "kind": "engine"
+      },
+      "precondition": {
+        "meeting": "mt-ended-attended",
+        "payload": "week-complete.json",
+        "key": "idem-001"
+      },
+      "expect": {
+        "same_document": true,
+        "no_duplicate_generation": true
+      },
+      "tags": [
+        "idempotency",
+        "repeat"
+      ]
+    },
+    {
+      "id": "MM-IDM-002",
+      "title": "不同 key 重复生成产生新文档，不覆盖历史文档",
+      "group": "idempotency",
+      "priority": "P1",
+      "probe": {
+        "kind": "engine"
+      },
+      "precondition": {
+        "meeting": "mt-ended-attended",
+        "payload": "week-complete.json"
+      },
+      "expect": {
+        "history_preserved": true
+      },
+      "tags": [
+        "idempotency",
+        "history"
+      ]
+    },
+    {
+      "id": "MM-RELOAD-001",
+      "title": "重载入口反映 transcript/recommendation/documents 最新状态",
+      "group": "reload",
+      "priority": "P1",
+      "probe": {
+        "kind": "route",
+        "marker": "meeting-minutes"
+      },
+      "precondition": {
+        "meeting": "mt-ended-attended"
+      },
+      "expect": {
+        "state_reloaded": true
+      },
+      "tags": [
+        "reload",
+        "state"
+      ]
+    },
+    {
+      "id": "MM-CLN-001",
+      "title": "转写失败后无残留文档或半成品纪要目录",
+      "group": "cleanup",
+      "priority": "P0",
+      "probe": {
+        "kind": "route",
+        "marker": "meeting-minutes"
+      },
+      "precondition": {
+        "meeting": "mt-ended-attended",
+        "file": "fail-audio.mp3"
+      },
+      "expect": {
+        "no_residual_document": true
+      },
+      "tags": [
+        "cleanup",
+        "transcribe-failure"
+      ]
+    },
+    {
+      "id": "MM-CLN-002",
+      "title": "校验失败/未确认不留半成品 docx",
+      "group": "cleanup",
+      "priority": "P0",
+      "probe": {
+        "kind": "engine"
+      },
+      "precondition": {
+        "meeting": "mt-ended-attended",
+        "payload": "missing-fields.json"
+      },
+      "expect": {
+        "no_residual_document": true
+      },
+      "tags": [
+        "cleanup",
+        "validation-failure"
+      ]
+    },
+    {
+      "id": "MM-CLN-003",
+      "title": "失败场景不污染数据目录（无临时文件/孤儿 docx）",
+      "group": "cleanup",
+      "priority": "P1",
+      "probe": {
+        "kind": "engine"
+      },
+      "precondition": {
+        "meeting": "mt-ended-attended",
+        "payload": "bad-types.json"
+      },
+      "expect": {
+        "no_temp_junk": true
+      },
+      "tags": [
+        "cleanup",
+        "data-dir"
+      ]
+    },
+    {
+      "id": "MM-UI-001",
+      "title": "生产 client.js 可在轻量运行时加载；纪要面板状态机探测",
+      "group": "client-state",
+      "priority": "P1",
+      "probe": {
+        "kind": "client",
+        "marker": "meeting-minutes"
+      },
+      "precondition": {},
+      "expect": {
+        "client_loads": true,
+        "state_machine_probed": true
+      },
+      "tags": [
+        "client",
+        "state-machine"
+      ]
+    },
+    {
+      "id": "MM-UI-002",
+      "title": "冲突提示/人工改选/确认门槛在客户端状态逻辑中体现",
+      "group": "client-state",
+      "priority": "P1",
+      "probe": {
+        "kind": "client",
+        "marker": "meeting-minutes"
+      },
+      "precondition": {},
+      "expect": {
+        "client_logic_probed": true
+      },
+      "tags": [
+        "client",
+        "conflict",
+        "manual-override"
+      ]
+    },
+    {
+      "id": "MM-REG-001",
+      "title": "基线 16 个既有工具仍全部注册（不回归）",
+      "group": "regression",
+      "priority": "P0",
+      "probe": {
+        "kind": "none"
+      },
+      "precondition": {},
+      "expect": {
+        "baseline_tools_present": 16
+      },
+      "tags": [
+        "regression",
+        "registry"
+      ]
+    },
+    {
+      "id": "MM-REG-002",
+      "title": "既有 todos/meetings/notes 路由在隔离夹具下读写正常",
+      "group": "regression",
+      "priority": "P0",
+      "probe": {
+        "kind": "none"
+      },
+      "precondition": {},
+      "expect": {
+        "legacy_routes_ok": true
+      },
+      "tags": [
+        "regression",
+        "routes"
+      ]
+    },
+    {
+      "id": "MM-REG-003",
+      "title": "所有写入只落隔离 TIDYWORK_DATA_DIR，不触碰真实 notes.json/meetings.json",
+      "group": "regression",
+      "priority": "P0",
+      "probe": {
+        "kind": "none"
+      },
+      "precondition": {},
+      "expect": {
+        "isolated_data_dir": true
+      },
+      "tags": [
+        "regression",
+        "isolation"
+      ]
+    },
+    {
+      "id": "MM-REG-004",
+      "title": "既有契约场景与 67 项 UI/API 检查资产保留，本套件不删除或放宽其断言",
+      "group": "regression",
+      "priority": "P0",
+      "probe": {
+        "kind": "none"
+      },
+      "precondition": {},
+      "expect": {
+        "legacy_assets_intact": true,
+        "contract_cases": 27,
+        "ui_checks": 67
+      },
+      "tags": [
+        "regression",
+        "baseline-assets"
+      ]
+    },
+    {
+      "id": "MM-CLS-011",
+      "title": "元数据（会议主题）硬优先级高于转写稿关键词；不一致标记冲突",
+      "group": "classification",
+      "priority": "P0",
+      "probe": {
+        "kind": "route",
+        "marker": "meeting-minutes"
+      },
+      "precondition": {
+        "meeting": "mt-cls-meta",
+        "transcript": "discussion.md"
+      },
+      "expect": {
+        "recommendation_subset": {
+          "type": "REQ",
+          "conflict": true
+        }
+      },
+      "tags": [
+        "classify",
+        "metadata-priority",
+        "conflict"
+      ]
+    },
+    {
+      "id": "MM-CONF-004",
+      "title": "两次人工确认：二次确认回写编辑稿，状态保持 type_ready，不产生文档",
+      "group": "confirm",
+      "priority": "P0",
+      "probe": {
+        "kind": "route",
+        "marker": "meeting-minutes"
+      },
+      "precondition": {
+        "meeting": "mt-ended-attended",
+        "transcript": "week.txt",
+        "second_transcript": "week-edited.txt"
+      },
+      "expect": {
+        "status": 200,
+        "data_subset": {
+          "state": "type_ready"
+        },
+        "transcript_edited": "接口对接时间提前到本周五完成",
+        "no_documents": true
+      },
+      "tags": [
+        "confirm",
+        "re-confirm",
+        "transcript-edit"
+      ]
+    },
+    {
+      "id": "MM-PW-001",
+      "title": "主题明确「项目例会」直接识别为 WEEK，推荐与显示均为项目例会",
+      "group": "project-weekly",
+      "priority": "P0",
+      "probe": { "kind": "route", "marker": "meeting-minutes" },
+      "precondition": { "meeting": "mt-cls-reg", "transcript": "week.txt" },
+      "expect": {
+        "recommendation_subset": { "type": "WEEK", "type_name": "项目例会", "conflict": false }
+      },
+      "tags": ["project-weekly", "classify", "high-priority", "project-weekly-title"]
+    },
+    {
+      "id": "MM-PW-002",
+      "title": "描述/议程命中「例会、项目进展同步」识别 WEEK，显示项目例会",
+      "group": "project-weekly",
+      "priority": "P0",
+      "probe": { "kind": "route", "marker": "meeting-minutes" },
+      "precondition": { "meeting": "mt-cls-reg-desc", "transcript": "generic.text" },
+      "expect": {
+        "recommendation_subset": { "type": "WEEK", "type_name": "项目例会" }
+      },
+      "tags": ["project-weekly", "classify", "meta-description"]
+    },
+    {
+      "id": "MM-PW-003",
+      "title": "旧「项目周会/周会」关键词仅作分类兼容，命中后推荐显示仍为项目例会",
+      "group": "project-weekly",
+      "priority": "P0",
+      "probe": { "kind": "route", "marker": "meeting-minutes" },
+      "precondition": { "meeting": "mt-cls-week", "transcript": "week.txt" },
+      "expect": {
+        "recommendation_subset": { "type": "WEEK", "type_name": "项目例会" }
+      },
+      "tags": ["project-weekly", "classify", "legacy-keyword-compat"]
+    },
+    {
+      "id": "MM-PW-004",
+      "title": "主题与正文冲突保留冲突提示；人工改选优先于自动推荐",
+      "group": "project-weekly",
+      "priority": "P0",
+      "probe": { "kind": "route", "marker": "meeting-minutes" },
+      "precondition": { "meeting": "mt-cls-conflict", "transcript": "conflict.txt" },
+      "expect": {
+        "recommendation_subset": { "conflict": true },
+        "manual_override": "REQ"
+      },
+      "tags": ["project-weekly", "classify", "conflict", "manual-override"]
+    },
+    {
+      "id": "MM-PW-005",
+      "title": "UI 类型选项只展示项目例会，不展示旧名称项目周会，内部码 WEEK 不外显",
+      "group": "project-weekly",
+      "priority": "P0",
+      "probe": { "kind": "client" },
+      "expect": {},
+      "tags": ["project-weekly", "ui", "display-name"]
+    },
+    {
+      "id": "MM-PW-006",
+      "title": "读取当前 rev12 顶层正文；versions 内旧周会正文不得被选中为运行正文",
+      "group": "project-weekly",
+      "priority": "P0",
+      "probe": { "kind": "engine" },
+      "expect": {},
+      "tags": ["project-weekly", "template-read", "top-level-only", "versions-ignored"]
+    },
+    {
+      "id": "MM-PW-007",
+      "title": "初始化幂等：已有 rev12 项目例会时逐字段不变，不新建旧项目周会、不重复项目例会",
+      "group": "project-weekly",
+      "priority": "P0",
+      "probe": { "kind": "engine" },
+      "expect": {},
+      "tags": ["project-weekly", "idempotency", "no-write-back", "field-unchanged"]
+    },
+    {
+      "id": "MM-PW-008",
+      "title": "当前结构生成 Word：含项目例会/项目进展/下一阶段重点，无本周进展/下周重点旧模板痕迹，新文件名 REG 前缀",
+      "group": "project-weekly",
+      "priority": "P0",
+      "probe": { "kind": "route", "marker": "meeting-minutes" },
+      "precondition": { "meeting": "mt-ended-attended", "payload": "week-complete.json" },
+      "expect": {},
+      "tags": ["project-weekly", "docx", "reg-prefix", "no-legacy-template-trace"]
+    },
+    {
+      "id": "MM-PW-009",
+      "title": "缺输入不虚构：负责人/截止日期/进度/决策缺失时保留占位，不编造人名、日期、进度或决策",
+      "group": "project-weekly",
+      "priority": "P1",
+      "probe": { "kind": "engine" },
+      "precondition": { "payload": "week-minimal.json" },
+      "expect": {},
+      "tags": ["project-weekly", "no-fabrication", "placeholder"]
+    },
+    {
+      "id": "MM-PW-010",
+      "title": "讨论要点、待办事项、风险、遗留问题在 Word 中完整呈现",
+      "group": "project-weekly",
+      "priority": "P1",
+      "probe": { "kind": "engine" },
+      "precondition": { "payload": "week-complete.json" },
+      "expect": {},
+      "tags": ["project-weekly", "docx", "completeness"]
+    },
+    {
+      "id": "MM-PW-011",
+      "title": "历史 WEEK 文档、生产数据与缓存只读校验：字节快照 SHA256 不变，旧文件保持可读未改名",
+      "group": "project-weekly",
+      "priority": "P0",
+      "probe": { "kind": "none" },
+      "expect": {},
+      "tags": ["project-weekly", "regression", "byte-snapshot", "read-only"]
+    },
+    {
+      "id": "MM-PW-012",
+      "title": "六类既有类型（DISC/REQ/ARCH/TECH/RPT/MTG）不被项目例会关键词误伤",
+      "group": "project-weekly",
+      "priority": "P0",
+      "probe": { "kind": "route", "marker": "meeting-minutes" },
+      "precondition": {},
+      "expect": {},
+      "tags": ["project-weekly", "classify", "no-misclassification"]
+    },
+    {
+      "id": "MM-INC-001",
+      "title": "真实分段逐段暴露：轮询中间态只含已到段，done 后得到完整可编辑文字稿",
+      "group": "incremental",
+      "priority": "P0",
+      "probe": { "kind": "route", "marker": "transcribe-tasks" },
+      "precondition": { "meeting": "mt-ended-attended", "file": "sample.mp3" },
+      "expect": { "status": 200, "data_keys": ["task_id", "state", "transcript", "segments"] },
+      "tags": ["incremental", "transcribe-stream", "polling", "append"]
+    },
+    {
+      "id": "MM-INC-002",
+      "title": "转写失败保留已收到部分稿，明确未完成，确认被服务端拒绝",
+      "group": "incremental",
+      "priority": "P0",
+      "probe": { "kind": "route", "marker": "transcribe-tasks" },
+      "precondition": { "meeting": "mt-ended-attended", "file": "fail-audio.mp3" },
+      "expect": { "status": 409, "error_code": "TRANSCRIBE_INCOMPLETE" },
+      "tags": ["incremental", "failure", "partial-keep", "confirm-blocked"]
+    },
+    {
+      "id": "MM-INC-003",
+      "title": "取消转写阻断旧响应：迟到分段不回写，部分稿保留但不可确认",
+      "group": "incremental",
+      "priority": "P0",
+      "probe": { "kind": "route", "marker": "transcribe-tasks" },
+      "precondition": { "meeting": "mt-ended-attended", "file": "sample.mp3" },
+      "expect": { "status": 200, "data_subset": { "status": "cancelled" } },
+      "tags": ["incremental", "cancel", "isolation", "confirm-blocked"]
+    },
+    {
+      "id": "MM-INC-004",
+      "title": "换文件/重复上传：旧代次任务被取代，旧结果不得污染新稿",
+      "group": "incremental",
+      "priority": "P0",
+      "probe": { "kind": "route", "marker": "transcribe-tasks" },
+      "precondition": { "meeting": "mt-ended-attended", "file": "sample.mp3" },
+      "expect": { "status": 200, "data_subset": { "status": "superseded" } },
+      "tags": ["incremental", "swap-file", "generation-isolation"]
+    },
+    {
+      "id": "MM-INC-005",
+      "title": "空稿/无语音：明确完成无内容或 ASR_EMPTY 错误，不得伪造文本",
+      "group": "incremental",
+      "priority": "P1",
+      "probe": { "kind": "engine", "marker": "iter_transcription" },
+      "precondition": { "meeting": "mt-ended-attended", "file": "silent.m4a" },
+      "expect": { "error_code": "ASR_EMPTY" },
+      "tags": ["incremental", "empty", "no-speech", "no-forged-text"]
+    },
+    {
+      "id": "MM-INC-006",
+      "title": "关闭重开可恢复同一任务已落盘的部分稿与状态",
+      "group": "incremental",
+      "priority": "P1",
+      "probe": { "kind": "client", "marker": "startTaskPoll" },
+      "precondition": { "meeting": "mt-ended-attended", "file": "sample.mp3" },
+      "expect": { "data_keys": ["state", "transcript", "segments", "task_id"] },
+      "tags": ["incremental", "reopen", "resume-partial"]
+    }
+  ]
+}

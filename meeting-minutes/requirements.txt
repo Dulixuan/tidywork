@@ -1,0 +1,20 @@
+# 会议纪要引擎 ASR（faster-whisper / CTranslate2）依赖锁定
+#
+# 【av / PyAV 版本约束】
+# faster-whisper 1.2.1 的音频解码路径（faster_whisper/audio.py）调用：
+#     av.open(input_file, mode="r", metadata_errors="ignore")
+# av 19.0.2 不接受 metadata_errors 参数，运行时报
+#     open() got an unexpected keyword argument 'metadata_errors'，
+# 导致转写在解码阶段即失败（旧 run1/run2 两次复现，ASR_RUNTIME_ERROR）。
+# 已在本机 Python 3.13 / Windows amd64 上核验 av 16.1.0 的 open() 签名包含
+# metadata_errors，并实测可带该参数打开样本 WAV；pip check 无破损依赖。
+# 因此固定 16.1.0 且不升到 17 及以上（17+ / 19 系移除了该关键字参数）。
+av==16.1.0,<17
+
+# 以下为本次闭环实测可用的配套版本，不随 av 一起升降，仅作记录：
+#   faster-whisper==1.2.1
+#   ctranslate2==4.9.1
+#   huggingface-hub==2.5.0
+#   onnxruntime==1.32.0
+#   tokenizers==0.23.3
+#   numpy==2.5.5

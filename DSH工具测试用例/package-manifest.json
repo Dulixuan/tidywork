@@ -1,0 +1,158 @@
+{
+  "schema_version": "1.0",
+  "package_id": "tidywork-dsh-regression",
+  "suite_version": "1.3.1",
+  "created_at": "2026-11-27T14:36:14.797057+00:00",
+  "tool_count": 19,
+  "case_count": 45,
+  "target_model": "deepseek-flash",
+  "includes_plugin_source": false,
+  "plugin_entry_required": "对方实际集成的 dsh-plugin/plugin/lib/index.js 及同目录依赖",
+  "files": [
+    {
+      "path": "MIGRATION.md",
+      "sha256": "4c9f1ac30122cd4d97a9ba44a15d1a710f4ec8fa26d5f1da212e1496e7807cdb",
+      "bytes": 15892
+    },
+    {
+      "path": "README.md",
+      "sha256": "7d8fb07a858680fe055120055f8b983c8fb6356c3235f7a8e165314727905e2b",
+      "bytes": 7242
+    },
+    {
+      "path": "build_test_package.py",
+      "sha256": "0e65920b3d0ec6c9ba57c51b42664a2853d6d895599d387dc95ce4b6b10b8714",
+      "bytes": 3304
+    },
+    {
+      "path": "case-schema.json",
+      "sha256": "fee3e3351c97ba732e407eeefd463288414c1b43b5e98de786572f8189af52ff",
+      "bytes": 3591
+    },
+    {
+      "path": "export_case_catalog.py",
+      "sha256": "37e8a7ace0ae7e1d575dbe950224a02a9e064f88710e40ad1994149cb1059dc7",
+      "bytes": 4365
+    },
+    {
+      "path": "harness/check-archive-navigation-4.8.2.mjs",
+      "sha256": "cf77f21140510ec8049059523e7fda5f332b0f30fc3b69505978a727ca972e3e",
+      "bytes": 20292
+    },
+    {
+      "path": "harness/check-meeting-api.mjs",
+      "sha256": "8b02611567d4e4ee4e77e9972f4857d676f3ef8a04fc4d3f46f34559f29c709d",
+      "bytes": 10930
+    },
+    {
+      "path": "harness/check-meeting-edit-render.mjs",
+      "sha256": "f8fa0192350da8aa36a0f19205fba979101f06024d53600d3f11ae41374205dd",
+      "bytes": 6062
+    },
+    {
+      "path": "harness/check-meeting-invitees.mjs",
+      "sha256": "8790e03c1eed5aa202e3bcfcfa12e536f92dd8d256430714a1e6233090fa191d",
+      "bytes": 13867
+    },
+    {
+      "path": "harness/check-todo-date-filters.mjs",
+      "sha256": "d5c15ce063ee7346680f45959653c6d97fc715cd95c61cfd8ff3f7a5ce2abe48",
+      "bytes": 15637
+    },
+    {
+      "path": "harness/flash.patch.yml",
+      "sha256": "bb3df11c823e4c9db60a3112276cd388c70b208c53157e00373ca62c8bca0121",
+      "bytes": 558
+    },
+    {
+      "path": "harness/list-tools.mjs",
+      "sha256": "7620d95469998b94d4218bd266e00da04337fcc398ea8fdebcdfc335835a1830",
+      "bytes": 213
+    },
+    {
+      "path": "harness/mock-run.py",
+      "sha256": "41c70ec78d98bf7bb4b9a4987951393301b0660da3e4eee74d650a8197fd0f52",
+      "bytes": 7346
+    },
+    {
+      "path": "harness/run-contract-case.mjs",
+      "sha256": "c0b6cca9cd3acf7719e6a7bbd3bb116d8baf5bcc13eb501f1a8b8cc523fe5aed",
+      "bytes": 2146
+    },
+    {
+      "path": "harness/run-dsh.mjs",
+      "sha256": "815e9396190221f5dabbd9daa416c46a9debd5d086ef5bd51115155d5cc9d0c7",
+      "bytes": 1016
+    },
+    {
+      "path": "harness/tidywork-headless-plugin.mjs",
+      "sha256": "01cb8b9d805504606a2e8826aa1dda2e2fa1655bbc34cf96edfbd11c5f030ba3",
+      "bytes": 947
+    },
+    {
+      "path": "harness/tools-register.mjs",
+      "sha256": "6be0103dbb48e995089132bd37903ae7f0c9b3d1c465f8341bde013bb6a3f065",
+      "bytes": 1531
+    },
+    {
+      "path": "manifest.json",
+      "sha256": "b32bbc558dcf386e27d21fc7b99eadba51b42fa9e64d21bbf30120b41a51d551",
+      "bytes": 1649
+    },
+    {
+      "path": "migration.config.json",
+      "sha256": "3fb61578d4bec0662398b7152c08d46af8f8d111e7717e09cb1a6841be471848",
+      "bytes": 389
+    },
+    {
+      "path": "migration_config.py",
+      "sha256": "e35b3f14ec4592984c6c24f754866905a4d38ae9a1f649d46277baaef85b6049",
+      "bytes": 4317
+    },
+    {
+      "path": "preflight.py",
+      "sha256": "dfe25a3d592247e385e31e020667eec4ae50a42528d8473f9c6de4b62b7aeecb",
+      "bytes": 3547
+    },
+    {
+      "path": "run_contract_tests.py",
+      "sha256": "a42f640b3cb2719f9b67b4637f8acec232e0c877550263c786b952edffac81b8",
+      "bytes": 14251
+    },
+    {
+      "path": "run_flash_tests.py",
+      "sha256": "0d4a3205af9fc4fb17fba9a4955dc068fc24ced1319febfac796ed69416866b9",
+      "bytes": 16957
+    },
+    {
+      "path": "run_migration_simulation.py",
+      "sha256": "9aba073b9cc644b85211ac48abe5de6b4465f0958d74c2f6db29149bd91ba92b",
+      "bytes": 5218
+    },
+    {
+      "path": "suite.json",
+      "sha256": "c27d9a605241d1def3622f942dbe83868e3772f2a58c29cce2d9fe0bc07e9fac",
+      "bytes": 27989
+    },
+    {
+      "path": "validate_assets.py",
+      "sha256": "aeed378ac4d8e30a6e9f5ad6629a2d4dfdf6a4d975b5918341d2590031ddb56d",
+      "bytes": 1895
+    },
+    {
+      "path": "verify_package.py",
+      "sha256": "80f8a49cf4588b49ac3abfd80e5e0247911f58781e2b128caada453343e13423",
+      "bytes": 1216
+    },
+    {
+      "path": "测试用例清单.md",
+      "sha256": "edfab90605415bf7cd3d5b508a590618d451d25d85b003f4c5efee4d3398810b",
+      "bytes": 10066
+    },
+    {
+      "path": "自测记录.md",
+      "sha256": "a0a3ea226b72978802b2d0c622cb1e54a7528af18cc994192a5fa3d7ca0e1f2f",
+      "bytes": 32703
+    }
+  ]
+}

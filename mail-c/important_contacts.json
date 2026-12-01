@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "contacts": [
+    { "email": "lilei@example.com", "name": "李经理", "level": "high", "note": "活动方案反馈人" },
+    { "email": "wang@example.com", "name": "王主管", "level": "high", "note": "项目周会发起人" },
+    { "email": "zhangsan@example.com", "name": "张三", "level": "medium", "note": "考核反馈对象" },
+    { "email": "lisi@example.com", "name": "综合处", "level": "medium", "note": "整改事项反馈" }
+  ]
+}

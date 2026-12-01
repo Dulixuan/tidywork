@@ -1,0 +1,26 @@
+{
+  "meta": {
+    "meeting_type": "项目例会",
+    "meeting_time": "2026-08-24 10:00",
+    "participants": ["张总"],
+    "recorder": "AI生成（建议人工确认）",
+    "version": "v1.0",
+    "project": "某项目"
+  },
+  "document_title": "类型非法的纪要",
+  "executive_summary": {
+    "meeting_topic": "存在类型错误的议题",
+    "key_issues": ["问题一"],
+    "consensus": "共识",
+    "next_focus": "下一步"
+  },
+  "topics": [
+    {"id": "T1", "title": "议题", "discussion": "讨论内容"}
+  ],
+  "decisions": "这不是数组而是一段字符串，应触发列表类型校验错误",
+  "action_items": [
+    {"id": "A1", "task": "任务", "owner": "王工", "deadline": "2026-08-31", "priority": "高"}
+  ],
+  "risks": [],
+  "open_issues": []
+}

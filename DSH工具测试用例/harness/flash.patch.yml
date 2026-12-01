@@ -1,0 +1,19 @@
+# DSH headless 测试覆盖层：正式 desktop 配置不改。
+- id: agent-default-model
+  name: "@deepseek-ai/dsh-agent-default-model"
+  config:
+    provider: deepseek-account
+    model: deepseek-flash
+    reasoningEffort: low
+- id: deepseek-account
+  name: "@deepseek-ai/dsh-deepseek-account"
+  disabled: false
+- id: authorization
+  name: "@deepseek-ai/dsh-authorization"
+  disabled: false
+- id: credentials
+  name: "@deepseek-ai/dsh-credentials-local"
+  disabled: false
+- insert:
+  - id: tidywork-headless-test
+    name: "./tidywork-headless-plugin.mjs"

@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tidywork.local/schemas/dsh-test-suite-v1.json",
+  "title": "TidyWork DSH 标准回归测试集",
+  "type": "object",
+  "required": ["schema_version", "suite_id", "suite_version", "default_target_model", "cases"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "suite_id": {"type": "string", "minLength": 1},
+    "suite_version": {"type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$"},
+    "default_target_model": {"type": "string", "minLength": 1},
+    "cases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "title", "group", "driver", "priority", "tools", "tags"],
+        "properties": {
+          "id": {"type": "string", "pattern": "^[A-Z0-9-]+$"},
+          "title": {"type": "string", "minLength": 1},
+          "group": {"enum": ["navigation", "mail", "archive", "system", "meeting"]},
+          "driver": {"enum": ["contract", "dsh_headless"]},
+          "priority": {"enum": ["P0", "P1", "P2"]},
+          "target_model": {"type": "string"},
+          "tools": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+          "tags": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+          "calls": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["tool", "args", "expect"],
+              "properties": {
+                "tool": {"type": "string"},
+                "args": {"type": "object"},
+                "expect": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {"type": "boolean"},
+                    "text_contains": {"type": "string"},
+                    "engine_args": {"type": "array", "items": {"type": "string"}},
+                    "engine_calls": {"type": "integer", "minimum": 0},
+                    "draft_kind": {"type": "string"},
+                    "draft_raw_text_contains": {"type": "string"},
+                    "draft_fields": {"type": "object"},
+                    "draft_fields_absent": {"type": "array", "items": {"type": "string"}}
+                  }
+                }
+              }
+            }
+          },
+          "turns": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": ["user"],
+              "properties": {
+                "user": {"type": "string", "minLength": 1},
+                "expect_tools": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": ["name"],
+                    "properties": {
+                      "name": {"type": "string"},
+                      "args": {"type": "object"},
+                      "args_subset": {"type": "object"},
+                      "args_contains": {"type": "object"}
+                    }
+                  }
+                },
+                "forbidden_tools": {"type": "array", "items": {"type": "string"}},
+                "expect_no_tools": {"type": "array", "items": {"type": "string"}}
+              }
+            }
+          },
+          "expect_files": {"type": "object"}
+        },
+        "allOf": [
+          {
+            "if": {"properties": {"driver": {"const": "contract"}}},
+            "then": {"required": ["calls"]}
+          },
+          {
+            "if": {"properties": {"driver": {"const": "dsh_headless"}}},
+            "then": {"required": ["turns"]}
+          }
+        ]
+      }
+    }
+  }
+}

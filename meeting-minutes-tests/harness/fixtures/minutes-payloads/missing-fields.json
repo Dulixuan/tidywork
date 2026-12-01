@@ -1,0 +1,22 @@
+{
+  "meta": {
+    "meeting_type": "项目例会",
+    "meeting_time": "2026-08-24 10:00",
+    "participants": ["张总"],
+    "recorder": "AI生成（建议人工确认）",
+    "version": "v1.0",
+    "project": "某项目"
+  },
+  "document_title": "",
+  "executive_summary": {
+    "meeting_topic": "",
+    "key_issues": [],
+    "consensus": "",
+    "next_focus": ""
+  },
+  "topics": [],
+  "decisions": [],
+  "action_items": [],
+  "risks": [],
+  "open_issues": []
+}

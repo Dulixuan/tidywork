@@ -1,0 +1,33 @@
+{
+  "meta": {
+    "meeting_type": "项目例会",
+    "meeting_time": "2026-08-24 10:00",
+    "participants": ["张总"],
+    "recorder": "AI生成（建议人工确认）",
+    "version": "v1.0",
+    "project": "某企业业务管理系统"
+  },
+  "filename": {
+    "prefix": "REG",
+    "topic": "范围待定议题",
+    "date": "20260824",
+    "full": "REG－范围待定议题－2026-08-24.docx"
+  },
+  "document_title": "某企业业务管理系统项目例会——范围待定议题",
+  "executive_summary": {
+    "meeting_topic": "仅记录一个待讨论议题，负责人与截止日期均未明确",
+    "key_issues": ["负责人与截止日期待确认"],
+    "consensus": "待确认",
+    "next_focus": "待确认"
+  },
+  "topics": [
+    {"id": "T1", "title": "待确认事项", "discussion": "会议仅明确需要继续跟进，未确定负责人、截止日期与进度安排。", "decisions": [], "pending": "负责人与截止日期待确认"}
+  ],
+  "decisions": [],
+  "action_items": [],
+  "progress": [],
+  "risks": [],
+  "open_issues": ["负责人与截止日期尚未明确，需后续确认。"],
+  "downstream_mapping": [],
+  "attachments": []
+}

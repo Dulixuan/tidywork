@@ -1,0 +1,32 @@
+# 敏感配置（含授权码、Token），禁止提交/外发
+config.ini
+contacts.json
+*.pem
+*.key
+*.eml
+
+# 附件、邮件与运行数据
+downloads/
+archive/
+todo.json
+*.tmp
+*.log
+~$*
+
+# Python 与 Node
+__pycache__/
+*.pyc
+.venv/
+venv/
+node_modules/
+
+# 本机备份、预览和迁移过程证据（不作为产品源码发布）
+.preview/
+.backups/
+backups/
+_archive/
+artifacts/
+migration-results/
+meeting-minutes-tests/results/
+meeting-minutes-tests/.reference/
+DSH工具测试用例/results/

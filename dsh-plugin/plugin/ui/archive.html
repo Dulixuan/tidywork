@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>TidyWork · 邮件归档</title>
+  <link rel="stylesheet" href="./archive.css">
+</head>
+<body>
+  <main class="page">
+    <header class="hero">
+      <div>
+        <div class="eyebrow">TIDYWORK LOCAL ARCHIVE</div>
+        <h1>邮件归档</h1>
+        <p>先预览核对空间与样本，确认后执行：本地原文、索引、关联与附件全部落盘校验成功后，才永久删除服务器邮件；本地归档保留可检索。</p>
+      </div>
+      <button id="refresh" class="button secondary" type="button">刷新本地库</button>
+    </header>
+
+    <section id="stats" class="stats" aria-label="归档统计">
+      <div><span>归档邮件</span><strong id="stat-items">—</strong></div>
+      <div><span>归档空间</span><strong id="stat-spaces">—</strong></div>
+      <div><span>本地占用</span><strong id="stat-size">—</strong></div>
+    </section>
+    <div id="root-path" class="root-path"></div>
+
+    <section class="card">
+      <div class="section-heading"><div><h2>按需归档</h2><p>描述需求即可，也可以补充明确条件。需求描述非必填，留空时按默认收件箱 + 发件箱、最近 30 天预览。</p></div><span class="badge">只读预览 → 明确确认</span></div>
+      <form id="archive-form">
+        <label class="full">归档需求（非必填）
+          <textarea id="raw-text" rows="3" placeholder="例如：把 2026 年与“甲乙丙”有关的项目邮件归档到「项目·甲乙丙」"></textarea>
+        </label>
+        <label>目标空间
+          <select id="space">
+            <option value="__new__">新建空间</option>
+          </select>
+        </label>
+        <label id="new-space-field">新空间名称<input id="new-space-name" placeholder="项目·某某 / 客户·某某 / 年度·2026"></label>
+        <label>来源空间
+          <select id="source">
+            <option value="">从描述识别（默认收件箱 + 发件箱）</option>
+            <option value="inbox">仅收件箱</option>
+            <option value="sentitems">仅发件箱 / 已发送</option>
+            <option value="all">全部邮箱文件夹</option>
+          </select>
+        </label>
+        <label>最近天数<input id="days" type="number" min="0" max="3650" placeholder="默认 30 天"></label>
+        <label>全文关键词<input id="keyword" placeholder="主题或正文包含"></label>
+        <label>起始日期<input id="after" type="date"></label>
+        <label>结束日期<input id="before" type="date"></label>
+        <label>发件人<input id="sender" placeholder="姓名或邮箱"></label>
+        <label>附件筛选
+          <select id="has-attachment"><option value="">不限</option><option value="true">有附件</option><option value="false">无附件</option></select>
+        </label>
+        <div class="form-actions full"><button id="preview-button" class="button primary" type="submit">生成归档预览</button><span id="preview-status" class="muted"></span></div>
+      </form>
+    </section>
+
+    <section id="preview-card" class="card hidden">
+      <div class="section-heading"><div><h2>归档预览</h2><p id="preview-caption"></p></div><span class="heading-actions"><button id="reset-preview" class="button secondary" type="button">重置预览</button><span id="truncated" class="badge"></span></span></div>
+      <div id="preview-summary" class="preview-summary"></div>
+      <div class="space-choice">
+        <label>目标空间
+          <select id="preview-space"></select>
+        </label>
+        <label id="preview-new-space-field">新建名称
+          <input id="preview-new-space-name" placeholder="新空间名称">
+        </label>
+        <span id="space-conclusion" class="muted"></span>
+      </div>
+
+      <div id="preview-meta" class="preview-meta">
+        <span id="preview-counts" class="muted"></span>
+        <span class="pager">
+          <label>每页
+            <select id="preview-page-size">
+              <option value="20">20</option>
+              <option value="50">50</option>
+            </select>
+          </label>
+          <button id="prev-page" class="button secondary" type="button" disabled>上一页</button>
+          <span id="preview-page-info" class="muted"></span>
+          <button id="next-page" class="button secondary" type="button" disabled>下一页</button>
+        </span>
+      </div>
+      <div id="overflow-note" class="overflow-note hidden"></div>
+      <div id="preview-error" class="preview-error hidden"></div>
+      <div id="preview-empty" class="preview-empty hidden"></div>
+
+      <div class="table-wrap"><table><thead><tr><th>时间</th><th>来源</th><th>发件人</th><th>主题</th><th class="col-action">操作</th></tr></thead><tbody id="preview-rows"></tbody></table></div>
+      <div class="confirm-row">
+        <label class="check"><input id="confirm" type="checkbox">我已核对条件、空间与样本，确认按最终空间归档</label>
+        <button id="run-button" class="button primary" type="button" disabled>确认归档</button>
+      </div>
+      <div id="job-result" class="job-result"></div>
+    </section>
+
+    <section class="card">
+      <div class="section-heading"><div><h2>本地检索</h2><p>离线查询，不连接邮箱。</p></div></div>
+      <div class="search-bar">
+        <input id="search-q" placeholder="搜索主题、正文、发件人、收件人">
+        <select id="search-space"><option value="">全部空间</option></select>
+        <button id="search-button" class="button secondary" type="button">检索</button>
+        <button id="reset-button" class="button secondary" type="button">重置</button>
+      </div>
+      <div class="archive-layout">
+        <div class="list-pane">
+          <div id="result-count" class="muted list-count"></div>
+          <div id="search-guide" class="empty">输入条件后点击检索</div>
+          <div id="items" class="items hidden"></div>
+        </div>
+        <article id="detail" class="detail"><div class="empty">选择一封邮件查看详情</div></article>
+      </div>
+    </section>
+    <div id="toast" class="toast" role="status"></div>
+  </main>
+  <script src="./archive.js"></script>
+</body>
+</html>

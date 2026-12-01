@@ -1,0 +1,114 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tidywork.local/schemas/meeting-minutes-payload-v1.json",
+  "title": "会议纪要统一中间态 JSON（minutes 对象）",
+  "type": "object",
+  "required": ["meta", "filename", "document_title", "executive_summary", "topics", "decisions", "action_items", "risks", "open_issues"],
+  "properties": {
+    "meta": {
+      "type": "object",
+      "required": ["meeting_type", "meeting_time", "participants", "recorder", "version", "project"],
+      "properties": {
+        "meeting_type": {"type": "string", "enum": ["需求讨论会", "需求评审会", "架构评审会", "项目例会", "技术方案讨论", "汇报版", "通用会议"]},
+        "meeting_time": {"type": "string", "minLength": 1},
+        "participants": {"type": "array", "items": {"type": "string"}, "minItems": 1},
+        "recorder": {"type": "string", "minLength": 1},
+        "version": {"type": "string", "minLength": 1},
+        "project": {"type": "string"}
+      }
+    },
+    "filename": {
+      "type": "object",
+      "required": ["prefix", "topic", "date", "full"],
+      "properties": {
+        "prefix": {"type": "string", "enum": ["DISC", "REQ", "ARCH", "REG", "TECH", "RPT", "MTG"]},
+        "topic": {"type": "string", "minLength": 1},
+        "date": {"type": "string", "pattern": "^\\d{8}$"},
+        "full": {"type": "string", "pattern": "^(DISC|REQ|ARCH|REG|TECH|RPT|MTG)－[^\\\\/:*?\"<>|]+－\\d{4}-\\d{2}-\\d{2}\\.docx$"}
+      }
+    },
+    "document_title": {"type": "string", "minLength": 1},
+    "executive_summary": {
+      "type": "object",
+      "required": ["meeting_topic", "key_issues", "consensus", "next_focus"],
+      "properties": {
+        "meeting_topic": {"type": "string", "minLength": 1},
+        "key_issues": {"type": "array", "items": {"type": "string"}, "minItems": 1},
+        "consensus": {"type": "string", "minLength": 1},
+        "next_focus": {"type": "string", "minLength": 1}
+      }
+    },
+    "topics": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "title", "discussion"],
+        "properties": {
+          "id": {"type": "string", "minLength": 1},
+          "title": {"type": "string", "minLength": 1},
+          "discussion": {"type": "string", "minLength": 1},
+          "decisions": {"type": "array", "items": {"type": "string"}}
+        }
+      }
+    },
+    "decisions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "content", "basis", "impact", "decision_maker"],
+        "properties": {
+          "id": {"type": "string"},
+          "content": {"type": "string", "minLength": 1},
+          "basis": {"type": "string", "minLength": 1},
+          "impact": {"type": "string", "minLength": 1},
+          "decision_maker": {"type": "string", "minLength": 1}
+        }
+      }
+    },
+    "action_items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "task", "owner", "deadline", "priority"],
+        "properties": {
+          "id": {"type": "string"},
+          "task": {"type": "string", "minLength": 1},
+          "owner": {"type": "string", "minLength": 1},
+          "deadline": {"type": "string", "minLength": 1},
+          "priority": {"type": "string", "enum": ["高", "中", "低"]}
+        }
+      }
+    },
+    "risks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["risk", "severity", "impact", "mitigation", "owner", "status"],
+        "properties": {
+          "risk": {"type": "string", "minLength": 1},
+          "severity": {"type": "string", "enum": ["高", "中", "低"]},
+          "impact": {"type": "string", "minLength": 1},
+          "mitigation": {"type": "string", "minLength": 1},
+          "owner": {"type": "string", "minLength": 1},
+          "status": {"type": "string", "minLength": 1}
+        }
+      }
+    },
+    "open_issues": {"type": "array", "items": {"type": "string"}},
+    "downstream_mapping": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["stage", "topic_ids", "content", "doc_type"],
+        "properties": {
+          "stage": {"type": "string"},
+          "topic_ids": {"type": "array", "items": {"type": "string"}},
+          "content": {"type": "string"},
+          "doc_type": {"type": "string"}
+        }
+      }
+    },
+    "attachments": {"type": "array", "items": {"type": "string"}}
+  }
+}
