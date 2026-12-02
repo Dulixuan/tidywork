@@ -5693,41 +5693,14 @@ window.__ModuleLoader__.load({
 				"div",
 				{ style: { flex: 1, display: "flex", flexDirection: "column", height: "100%", background: C.page, color: C.text0, fontFamily: FONT, fontSize: 14, boxSizing: "border-box", minHeight: 0, overflowY: "auto" } },
 
-				// 顶栏。data-window-drag 是 macOS 桌面端的窗口拖拽标记：
-				// DSH 只认 html[data-platform='darwin'] [data-window-drag] 这一条规则，
-				// 没标记的行拖不动窗口；标记后按钮会被宿主的全局规则自动减除，照常可点。
+				// v4.x：取消独立顶栏（品牌 + 飞书入口 + 新建工作项那条白条），把两个操作并到
+				// 日期标题行右侧，省下一整行高度。标题行自身接管窗口拖拽标记：
+				// DSH 只认 html[data-platform='darwin'] [data-window-drag] 这条规则，
+				// 行内 button/input 等交互元素由宿主 base.css 自动剔除，照常可点。
+				// 标题行（原顶栏的品牌与操作并入此处，本行即窗口可拖区域）
 				h(
 					"div",
-					{ "data-window-drag": true, style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, padding: "calc(14px + var(--dsh-frame-top-clearance, 0px)) 20px 10px", flexShrink: 0, borderBottom: "1px solid " + C.borderLight, background: C.main } },
-					h(
-						"div",
-						{ style: { display: "flex", alignItems: "center", gap: 6 } },
-						h("div", { style: { fontSize: 16, fontWeight: 600, display: "flex", alignItems: "center" } }, h("span", { style: { color: C.text0 } }, "Tidy"), h("span", { style: { color: C.accent } }, "Work")),
-						h("span", { style: { fontSize: 12, color: C.text2, marginLeft: 4 } }, "工作台")
-					),
-					h(
-						"div",
-						{ style: { display: "flex", alignItems: "center", gap: 8 } },
-						// M18：顶栏飞书入口（点开是配置弹窗），未配置时灰点、连上后绿点
-						h(FeishuBar, { onDone: () => {} }),
-						// v3.16：下拉与「开始对话」一并去掉 —— 三个分项都进同一个今日会话、用的是同一段系统提示，
-						// 留着只是三个按钮做同一件事。现在点它 = 回到今天的 TidyWork 会话。
-						h(
-							"button",
-							{
-								id: "tw-new-btn",
-								onClick: () => { if (props.openTodayWork) props.openTodayWork(() => setFallbackOpen(true)); },
-								style: Object.assign({}, S.btnPrimary, { display: "flex", alignItems: "center", gap: 5 })
-							},
-							"＋ 新建工作项"
-						)
-					)
-				),
-
-				// 标题行
-				h(
-					"div",
-					{ style: { display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 16, padding: "18px 20px 14px", flexWrap: "wrap", flexShrink: 0 } },
+					{ "data-window-drag": true, style: { display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 16, padding: "calc(18px + var(--dsh-frame-top-clearance, 0px)) 20px 14px", flexWrap: "wrap", flexShrink: 0 } },
 					h(
 						"div",
 						{ style: { minWidth: 0 } },
@@ -5737,6 +5710,21 @@ window.__ModuleLoader__.load({
 							{ style: { fontSize: 12.5, color: C.text1, marginTop: 5, display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" } },
 							h("span", null, "今天 " + todayMeets.length + " 场会议 · " + openN + " 项待办未完成"),
 							lateN ? h("span", { style: { color: C.danger, background: tint(C.danger, 12), borderRadius: 5, padding: "1px 7px", fontSize: 11, fontWeight: 500 } }, lateN + " 项逾期") : null
+						)
+					),
+					// 右侧操作组：飞书入口 + 新建工作项（原来在顶栏，随顶栏一起并入日期行）
+					h(
+						"div",
+						{ style: { display: "flex", alignItems: "center", gap: 8, marginLeft: "auto", flexShrink: 0 } },
+						h(FeishuBar, { onDone: () => {} }),
+						h(
+							"button",
+							{
+								id: "tw-new-btn",
+								onClick: () => { if (props.openTodayWork) props.openTodayWork(() => setFallbackOpen(true)); },
+								style: Object.assign({}, S.btnPrimary, { display: "flex", alignItems: "center", gap: 5 })
+							},
+							"＋ 新建工作项"
 						)
 					)
 				),
