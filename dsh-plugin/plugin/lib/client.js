@@ -5700,7 +5700,7 @@ window.__ModuleLoader__.load({
 				// 标题行（原顶栏的品牌与操作并入此处，本行即窗口可拖区域）
 				h(
 					"div",
-					{ "data-window-drag": true, style: { display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 16, padding: "calc(18px + var(--dsh-frame-top-clearance, 0px)) 20px 14px", flexWrap: "wrap", flexShrink: 0 } },
+					{ "data-window-drag": true, style: { display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 16, padding: "8px 20px 12px", flexWrap: "wrap", flexShrink: 0 } },
 					h(
 						"div",
 						{ style: { minWidth: 0 } },
