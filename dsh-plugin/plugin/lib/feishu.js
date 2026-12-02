@@ -352,9 +352,17 @@ export function createFeishuService(deps) {
       if (req.method === "GET" && action === "status") {
         const status = currentStatus();
         const live = bridge ? bridge.snapshot() : null;
+        // 真桥已连上时，凭据/白名单类降级码不再成立（4.8.55 的 whitelist 与 3.42 的
+        // allowedOpenIds 语义等价，空即不限制），否则界面会出现"已连接但降级"的矛盾状态。
+        const degraded = live && live.connected
+          ? status.degraded.filter((r) => r !== REASON.NO_CREDENTIALS)
+          : status.degraded;
         sendJsonFn(res, 200, {
           ok: true,
           data: Object.assign({}, status, live || {}, {
+            degraded,
+            reason_codes: degraded,
+            configured: Boolean((live && live.configured && live.enabled) || status.configured),
             live,
             network: live && live.connected ? "connected" : "not-connected",
             bridge_error: lastBridgeError

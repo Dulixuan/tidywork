@@ -35,8 +35,10 @@ const name = "tidywork";
  *  - systemPrompt 提供会话系统提示注册（告诉每个会话"这里是 TidyWork 工作区"）；
  *  - llm 提供真实模型流式调用（会议纪要语义抽取，DeepSeek Flash / high 档位）。
  *    服务名与 dsh-acp、dsh-llm 源码一致：宿主把 `llm` 服务注入本上下文。
+ *  - sessionController 提供会话生命周期（create/state/prompt/wait/rename）：
+ *    M18 飞书问答要把消息转成一条真实 TidyWork 会话并取回结论，缺它则问答降级为明确报错。
  */
-const inject = ["webServer", "tools", "workspaceRegistry", "systemPrompt", "llm"];
+const inject = ["webServer", "tools", "workspaceRegistry", "systemPrompt", "llm", "sessionController"];
 
 // M06：Vditor 并行可选编辑器的本地静态资源目录（随包分发，离线可用，不走公网 CDN）。
 // 仅放行白名单扩展名与 dist/ 下清单内文件；路径出现 .. 一律拒绝。
